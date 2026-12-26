@@ -7,10 +7,11 @@
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const ROOT = process.cwd();
-const CACHE_DIR = '/tmp/vasculab-anatomy-src';
+const CACHE_DIR = path.join(os.tmpdir(), 'vasculab-anatomy-src');
 const OUT_DIR = path.join(ROOT, 'public', 'anatomy');
 
 const GLB_MAGIC = 0x46546c67;
@@ -466,7 +467,7 @@ async function main() {
     );
   }
 
-  fs.writeFileSync('/tmp/vasculab-anatomy-report.json', JSON.stringify(report, null, 2));
+  fs.writeFileSync(path.join(os.tmpdir(), 'vasculab-anatomy-report.json'), JSON.stringify(report, null, 2));
   console.log(`\nDone! ${report.length} self-contained GLB models written to public/anatomy/ (${(totalBytes / 1024 / 1024).toFixed(2)} MB total).`);
 }
 

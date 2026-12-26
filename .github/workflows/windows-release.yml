@@ -27,6 +27,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Generate and verify bundled anatomy models
+        run: node scripts/build-anatomy-assets.mjs
+
       - name: Lint
         run: npm run lint
 
