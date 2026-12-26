@@ -1,0 +1,58 @@
+{
+  "app/page.tsx -> @/components/SurfaceViewer": {
+    "id": "app/page.tsx -> @/components/SurfaceViewer",
+    "files": [
+      "static/chunks/_app-pages-browser_components_SurfaceViewer_tsx.js"
+    ]
+  },
+  "components/AnatomyCreatePanel.tsx -> @/components/AnatomyModelViewer": {
+    "id": "components/AnatomyCreatePanel.tsx -> @/components/AnatomyModelViewer",
+    "files": [
+      "static/chunks/_app-pages-browser_components_AnatomyModelViewer_tsx.js"
+    ]
+  },
+  "components/BioLabWorkspace.tsx -> @/components/AnatomyModelViewer": {
+    "id": "components/BioLabWorkspace.tsx -> @/components/AnatomyModelViewer",
+    "files": [
+      "static/chunks/_app-pages-browser_components_AnatomyModelViewer_tsx.js"
+    ]
+  },
+  "components/BioLabWorkspace.tsx -> @/components/MoleculeViewer": {
+    "id": "components/BioLabWorkspace.tsx -> @/components/MoleculeViewer",
+    "files": [
+      "static/chunks/_app-pages-browser_components_MoleculeViewer_tsx.js"
+    ]
+  },
+  "lib/report.ts -> jspdf": {
+    "id": "lib/report.ts -> jspdf",
+    "files": [
+      "static/chunks/_app-pages-browser_node_modules_jspdf_dist_jspdf_es_min_js.js"
+    ]
+  },
+  "node_modules/@react-three/drei/core/VideoTexture.js -> hls.js": {
+    "id": "node_modules/@react-three/drei/core/VideoTexture.js -> hls.js",
+    "files": []
+  },
+  "node_modules/@react-three/drei/web/FaceLandmarker.js -> @mediapipe/tasks-vision": {
+    "id": "node_modules/@react-three/drei/web/FaceLandmarker.js -> @mediapipe/tasks-vision",
+    "files": []
+  },
+  "node_modules/jspdf/dist/jspdf.es.min.js -> canvg": {
+    "id": "node_modules/jspdf/dist/jspdf.es.min.js -> canvg",
+    "files": [
+      "static/chunks/_app-pages-browser_node_modules_canvg_lib_index_es_js.js"
+    ]
+  },
+  "node_modules/jspdf/dist/jspdf.es.min.js -> dompurify": {
+    "id": "node_modules/jspdf/dist/jspdf.es.min.js -> dompurify",
+    "files": [
+      "static/chunks/_app-pages-browser_node_modules_dompurify_dist_purify_js.js"
+    ]
+  },
+  "node_modules/jspdf/dist/jspdf.es.min.js -> html2canvas": {
+    "id": "node_modules/jspdf/dist/jspdf.es.min.js -> html2canvas",
+    "files": [
+      "static/chunks/_app-pages-browser_node_modules_html2canvas_dist_html2canvas_js.js"
+    ]
+  }
+}

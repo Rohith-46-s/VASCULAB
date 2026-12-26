@@ -47,4 +47,23 @@ describe('grounded tutor API', () => {
     const response = await POST(request({ ...payload, question: 'Explain this PCR result.', context: { ...context, laboratory: { workspace: 'molecular', selected: 'DNA and RNA sequence lab', facts: ['PCR, gel, and expression values are synthetic fixtures.'], results: ['Simulated product length 18 bases after 24 illustrative cycles.'], synthetic: true } } }));
     const data = await response.json(); expect(data.answer).toContain('18 bases'); expect(data.answer).toContain('synthetic educational simulations');
   });
+  it('accepts per-request BYOK x-nvidia-api-key header without leaking it', async () => {
+    vi.stubEnv('NVIDIA_API_KEY', 'server-fallback');
+    const provider = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      expect(new Headers(init?.headers).get('authorization')).toBe('Bearer nvapi-byok-secret');
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'BYOK reply.' } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    });
+    vi.stubGlobal('fetch', provider);
+    const req = new Request('http://localhost/api/tutor', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-nvidia-api-key': 'nvapi-byok-secret' },
+      body: JSON.stringify(payload),
+    });
+    const response = await POST(req);
+    const data = await response.json();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(data.mode).toBe('nvidia');
+    expect(JSON.stringify(data)).not.toContain('nvapi-byok-secret');
+  });
 });
