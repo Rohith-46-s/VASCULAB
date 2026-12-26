@@ -14,6 +14,8 @@ If no NVIDIA key is configured, the research assistant uses a deterministic loca
 
 ## Current MVP scope
 
+- **BioLab:** dedicated Anatomy, Pharmacology, and Molecular Biology workspaces plus AI Learning Tutor navigation. Anatomy provides an educational structure index and an optional user-supplied GLB viewer; this release does not bundle a verified complete human model. Pharmacology includes five sourced drug entries, on-demand PubChem computed 3D conformers, and illustrative one-compartment/occupancy calculations. Molecular Biology includes sequence operations, frame-0 translation, mutation demonstrations, conceptual PCR, simulated gel separation, and synthetic expression comparisons. Runs save locally and export as JSON. See [BioLab documentation](docs/BIOLAB.md) for sources, assumptions, and limitations.
+
 - Browser-side NIfTI `.nii` and `.nii.gz` parsing, with bounded streaming gzip decompression and a 3D volume memory limit.
 - Axial, coronal, and sagittal slice views with navigation, window/level, pan/zoom, and adjustable segmentation overlay.
 - Click-to-coordinate synchronization: clicking a voxel in a 2D view or a reconstructed surface point maps through the NIfTI affine, updates all three slice indices, and displays crosshairs plus a 3D marker. This follows image voxel coordinates; it is not clinical navigation or patient-direction reorientation.

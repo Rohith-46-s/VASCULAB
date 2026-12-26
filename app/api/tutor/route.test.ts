@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POST } from './route';
 
-const context = { datasetName: null, volume: null, selectedLabel: null, segmentation: null, mesh: null, experiment: null };
+const context = { datasetName: null, volume: null, selectedLabel: null, segmentation: null, mesh: null, experiment: null, laboratory: null };
 const payload = { question: 'Explain Poiseuille radius sensitivity.', conversation: [], style: 'beginner', intent: 'question', context };
 const request = (body: unknown) => new Request('http://localhost/api/tutor', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
@@ -41,5 +41,10 @@ describe('grounded tutor API', () => {
     vi.stubEnv('NVIDIA_API_KEY', 'test-secret'); vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('network failure'); }));
     const response = await POST(request(payload)); const data = await response.json();
     expect(data.error).toContain('could not be reached'); expect(JSON.stringify(data)).not.toContain('test-secret');
+  });
+  it('grounds local educational fallback in the current synthetic molecular run', async () => {
+    vi.stubEnv('NVIDIA_API_KEY', '');
+    const response = await POST(request({ ...payload, question: 'Explain this PCR result.', context: { ...context, laboratory: { workspace: 'molecular', selected: 'DNA and RNA sequence lab', facts: ['PCR, gel, and expression values are synthetic fixtures.'], results: ['Simulated product length 18 bases after 24 illustrative cycles.'], synthetic: true } } }));
+    const data = await response.json(); expect(data.answer).toContain('18 bases'); expect(data.answer).toContain('synthetic educational simulations');
   });
 });

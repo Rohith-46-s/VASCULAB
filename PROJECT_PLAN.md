@@ -8,6 +8,7 @@
 - `.env` and NIfTI/DICOM/mesh files are excluded by `.gitignore`.
 
 ## Milestones
+0. **BioLab initial release — implemented, automated checks pending for this change.** Added dedicated navigation and educational Anatomy, Pharmacology, and Molecular Biology workspaces. Anatomy includes a sourced learning index and user-provided GLB interaction; no verified human model is bundled. Pharmacology includes five PubChem-linked examples, computed conformers on demand, and illustrative PK/PD. Molecular Biology includes deterministic sequence tools and synthetic PCR/gel/expression demonstrations. BioLab run history uses IndexedDB. See `docs/BIOLAB.md`. Browser testing and external model availability remain unverified.
 1. **Foundation and UI — started.** Next.js App Router project metadata, responsive scientific workspace, privacy and non-clinical disclaimers.
 2. **NIfTI import — implemented, needs runtime verification.** Browser-side `.nii`/`.nii.gz` parsing, bounded gzip expansion, common scalar datatypes, scaling, dimensions, spacing, and qform/sform conversion. 4D and unusually large volumes are rejected.
 3. **2D visualization and validation — implemented, needs runtime verification.** Axial/coronal/sagittal canvas slices, navigation, window/level, pan/zoom, mask overlay and opacity. Pair checks dimensions, spacing, known spatial units, finite/non-singular affine, origin, orientation and scale; unverifiable geometry is rejected.

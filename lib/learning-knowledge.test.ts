@@ -15,4 +15,8 @@ describe('learning knowledge retrieval', () => {
   it('ranks Poiseuille material for radius and resistance questions', () => {
     expect(retrieveLearningSources('Why does radius strongly affect Poiseuille resistance?')[0]?.id).toBe('poiseuille');
   });
+  it('retrieves molecular biology and pharmacology references for BioLab topics', () => {
+    expect(retrieveLearningSources('How does DNA transcription and translation work?').some((source) => source.organization.includes('OpenStax'))).toBe(true);
+    expect(retrieveLearningSources('How does albuterol activate the beta2 receptor?').some((source) => source.organization.includes('DailyMed'))).toBe(true);
+  });
 });
