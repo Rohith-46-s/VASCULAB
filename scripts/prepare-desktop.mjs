@@ -3,6 +3,7 @@ import path from 'node:path';
 
 const ROOT = process.cwd();
 const STANDALONE_SRC = path.join(ROOT, '.next', 'standalone');
+const STANDALONE_NODE_MODULES = path.join(STANDALONE_SRC, 'node_modules');
 const STATIC_SRC = path.join(ROOT, '.next', 'static');
 const PUBLIC_SRC = path.join(ROOT, 'public');
 const DEST = path.join(ROOT, 'desktop-dist');
@@ -30,7 +31,7 @@ function dirSizeBytes(dir) {
 assertExists(STANDALONE_SRC, 'Next.js standalone output (.next/standalone)');
 assertExists(path.join(STANDALONE_SRC, 'server.js'), 'Standalone server.js');
 assertExists(
-  path.join(STANDALONE_SRC, 'node_modules', 'next', 'package.json'),
+  path.join(STANDALONE_NODE_MODULES, 'next', 'package.json'),
   'Next.js runtime in standalone node_modules'
 );
 assertExists(STATIC_SRC, 'Next.js static assets (.next/static)');
@@ -41,6 +42,8 @@ fs.mkdirSync(DEST, { recursive: true });
 
 console.log('1/3 Copying Next.js standalone server...');
 copyDir(STANDALONE_SRC, DEST);
+console.log('Copying traced runtime dependencies into desktop-dist/node_modules...');
+copyDir(STANDALONE_NODE_MODULES, path.join(DEST, 'node_modules'));
 assertExists(
   path.join(DEST, 'node_modules', 'next', 'package.json'),
   'Next.js runtime in desktop-dist/node_modules'
