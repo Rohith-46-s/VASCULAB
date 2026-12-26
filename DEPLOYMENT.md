@@ -10,4 +10,4 @@ Never add the key to client-visible `NEXT_PUBLIC_*` settings. Hosted NVIDIA infe
 
 ## Data and hosting limits
 
-The app does not require a database or GPU server. This initial MVP does not yet persist projects in IndexedDB or export reports. Large medical images are processed in browser memory; the UI currently limits each file to 512 MB. Do not upload identifiable data to hosted services. Vercel Hobby and NVIDIA service quotas can change; check current provider terms before relying on hosted use.
+The app does not require a database or GPU server. Projects are not yet persisted in IndexedDB and reports are not yet exported. Input files are limited to 512 MB, gzip-expanded data to 256 MB, and volumes to 50 million voxels. Processing and rendering depend on browser memory and WebGL support. Do not upload identifiable data to hosted services. Vercel Hobby and NVIDIA service quotas can change; check current provider terms before relying on hosted use.

@@ -1,0 +1,2 @@
+export type FlowInputs={radiusM:number;lengthM:number;viscosityPaS:number;pressureDifferencePa:number};
+export function calculateFlow(input:FlowInputs){const {radiusM:r,lengthM:l,viscosityPaS:mu,pressureDifferencePa:dp}=input;if(![r,l,mu,dp].every(Number.isFinite)||r<=0||l<=0||mu<=0||dp<0)throw new Error('Radius, length, and viscosity must be positive; pressure difference cannot be negative.');const resistance=8*mu*l/(Math.PI*r**4);return {resistancePaSM3:resistance,flowM3S:dp/resistance}}
