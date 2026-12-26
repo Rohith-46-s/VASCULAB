@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
+*.nii
+*.nii.gz
+*.dcm
+*.stl
+*.glb
+*.gltf
+coverage/
