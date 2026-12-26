@@ -49,12 +49,22 @@ VASCULAB does not currently create centerlines. A reliable VMTK-style approach r
 
 Record browser and OS versions, the dataset record and case label (do not include patient details), dimensions and geometry validation status, mesh triangle/topology status, measured values, export file checks, and any console errors. Runtime verification must be marked incomplete until these steps are actually run with the paired data.
 
+## Milestone 7 checks
+
+1. In the segmentation label table, verify the five headers align with Label, Voxels, Physical volume, 6-connected components, and Largest component. Confirm zero displays as `0`, unknown physical volume says `Unavailable`, and the table scrolls horizontally on a narrow viewport.
+2. Enter known mappings only when supplied by dataset metadata or verified by the operator. For the developer-reported CTA11 sample, the reported mapping is Label 1 = true lumen and Label 2 = false lumen; this is not a global mapping and has not been independently reproduced in this session.
+3. Reconstruct Label 1 alone, Label 2 alone, and both labels together. Confirm the surfaces share physical coordinates, each retains its own color, visibility, opacity, and inspection values, and hiding one does not remove the other. Reset camera and export each available STL separately.
+4. Run label analysis before reviewing component diagnostics. Compare 6-connected sizes, 26-connected sizes, mesh count before smoothing, mesh count after smoothing, and any small voxel components. Do not force counts to match or remove islands automatically.
+5. For the reported Label 1 values (7 six-connected voxel components versus 8 mesh components), record the actual case’s 26-connected count, component sizes, and before/after smoothing counts. Do not infer the cause until these are observed on the paired CTA11 files.
+6. Select an explanation style and ask the tutor about a mapped or unmapped label, component discrepancy, unavailable volume, or the flow experiment. Verify its references are listed as retrieved sources, and that it does not invent a mapping or fill unavailable measurements.
+7. Use generic prompts for “Test selected model” and “Compare models.” Record measured latency and provider errors separately from manual content ratings. Never use scan images or patient information in prompts. The current credential check returned 401, so live response quality has not been evaluated.
+
 ## Release checklist (current)
 
 - [x] Official npm lockfile created; clean `npm ci` completed when registry access was available.
 - [x] ESLint passed with no warnings or errors (the Next.js wrapper reports that `next lint` is deprecated for a future major version).
 - [x] TypeScript check passed.
-- [x] Vitest passed: 9 files, 49 tests.
+- [x] Vitest passed: 14 files, 68 tests.
 - [x] Production build passed.
 - [ ] Production dependency audit: unresolved 9 advisories (4 moderate, 4 high, 1 critical); available npm fix path includes breaking major upgrades and needs a separately tested dependency migration.
 - [ ] Browser end-to-end walkthrough: blocked because the available browser session timed out connecting to the local development server.

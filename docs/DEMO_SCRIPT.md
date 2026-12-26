@@ -10,10 +10,11 @@
 
 1. “VASCULAB is an educational research prototype. It parses a NIfTI volume in this browser and refuses an overlay when dimensions, units, spacing, or affine geometry cannot be verified.” Import the selected CT and matching segmentation. Point out the displayed native-axis dimensions, spacing, and transform source.
 2. Navigate axial, coronal, and sagittal views. Click a slice location or the 3D surface: all three slice indices and crosshairs follow the same voxel position through the image affine. Explain that the views use native file axes rather than a patient-direction reorientation.
-3. Show the mask labels. This build has no anatomical mapping import, so keep the names neutral as `Label n`. Run label statistics and explain that voxel counts, spacing-derived volume, and 6-connected components are mathematical summaries, not medical quality scores.
-4. Reconstruct a label and inspect its orientation presets, opacity, bounds, area, mesh component count, orientation, and watertight status. Explain that mesh measurements describe the generated surface; they do not infer a vessel diameter.
+3. Show the mask labels and type names only from an operator-verified mapping. For CTA11, the developer-reported label names are true lumen and false lumen; explain that these names are sample-specific user-confirmed mappings. Run label statistics and show 6/26-connected counts and sizes as mathematical summaries, not quality scores.
+4. Reconstruct Label 1 and Label 2 independently, then together. Toggle visibility and opacity for one surface while leaving the other visible. Inspect mesh counts before/after smoothing and the voxel component sizes; do not force the counts to match or remove islands. Explain that mesh measurements do not infer vessel diameter.
 5. In Experiment Lab, compare the displayed baseline and modified rigid-cylinder inputs. State which values are user specified and show the deterministic resistance and flow outputs. The Poiseuille model is not CFD and does not model a patient’s physiology.
-6. Save a project snapshot and export JSON, CSV, and PDF. Explain that the project JSON preserves metadata and experiment history, while image files remain separate and must be selected again on another browser/device.
+6. Ask the tutor for an explanation at the desired level, inspect retrieved source references, and point out that the hosted service receives only the question and compact metadata/calculation context, never image files. A provider 401 currently means the local fallback is shown.
+7. Save a project snapshot and export JSON, CSV, and PDF. Explain that the project JSON preserves metadata and experiment history, while image files remain separate and must be selected again on another browser/device.
 
 ## Closing limitations
 
