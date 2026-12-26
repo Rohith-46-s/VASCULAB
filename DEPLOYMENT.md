@@ -10,7 +10,9 @@ Never add the key to client-visible `NEXT_PUBLIC_*` settings. Hosted NVIDIA infe
 
 ## Data and hosting limits
 
-The app does not require a hosted database or GPU server. Experiments are stored in browser IndexedDB; CT and segmentation volumes remain in browser memory and are not copied into saved experiment records. Reports export as JSON, CSV, or PDF in the browser. Input files are limited to 512 MB, gzip-expanded data to 256 MB, and volumes to 50 million voxels. Processing and rendering depend on browser memory and WebGL support. Do not upload identifiable data to hosted services. Vercel Hobby and NVIDIA service quotas can change; check current provider terms before relying on hosted use.
+The app does not require a hosted database or GPU server. Projects and experiments are stored in browser IndexedDB. Version 1 `.vasculab.json` files include file references, dimensions, segmentation and mesh measurements, report metadata, and experiment history; they do not embed image arrays. Re-import the referenced CT/mask files when opening a snapshot on a different browser/device. Project JSON imports are schema-validated and limited to 25 MB. Use **Projects → Delete all local projects and experiments** to clear local records. CT and segmentation volumes remain in browser memory and are not sent to NVIDIA. Reports export as JSON, CSV, or PDF in the browser. Input files are limited to 512 MB, gzip-expanded data to 256 MB, and volumes to 50 million voxels. Processing and rendering depend on browser memory and WebGL support. Do not upload identifiable data to hosted services. Vercel Hobby and NVIDIA service quotas can change; check current provider terms before relying on hosted use.
+
+Segmentation label analysis runs in a browser worker and reports voxel counts, spacing-derived physical volumes, and 6-connected component sizes. It does not alter the source mask or rate clinical segmentation quality. Mesh measures are calculated from the extracted physical-coordinate surface. Enclosed volume is withheld if the surface is open, non-manifold, or inconsistently oriented.
 
 ## Manual validation
 

@@ -1,0 +1,10 @@
+import { describe,expect,it } from 'vitest';
+import { createProject,parseProjectJson,serializeProject,validateProject } from './project';
+import { inputFromMm,makeExperiment } from './experiment';
+const base=()=>createProject({id:'demo-1',name:'Demo',description:'Local project',createdAt:'2026-01-01T00:00:00.000Z',updatedAt:'2026-01-01T00:00:00.000Z',imageReference:{fileName:'case-ct.nii.gz',dimensions:[2,3,4],spacingMm:[1,1,2],spatialUnit:'mm',affineSource:'sform'},segmentationReference:{fileName:'case-mask.nii.gz',labels:[{label:1,voxelCount:5,volumeMm3:10,componentCount:1,largestComponentVoxels:5}]},mesh:null,measurements:{vertexCount:null,faceCount:null,componentCount:null,watertight:null,orientationConsistent:null},experiments:[],reportMetadata:{lastExportAt:null,reportFormat:null}});
+describe('portable project format',()=>{
+ it('exports and imports valid versioned project JSON',()=>{const project=base(),restored=parseProjectJson(serializeProject(project));expect(restored.schemaVersion).toBe(1);expect(restored.imageReference.fileName).toBe('case-ct.nii.gz');expect(restored.experiments).toEqual([])});
+ it('rejects malformed JSON and unsupported schema versions',()=>{expect(()=>parseProjectJson('{')).toThrow('valid JSON');expect(()=>parseProjectJson(JSON.stringify({...base(),schemaVersion:99}))).toThrow('incompatible')});
+ it('rejects unexpected volume payload fields rather than accepting embedded scans',()=>{expect(()=>parseProjectJson(JSON.stringify({...base(),volumeData:[1,2,3]}))).toThrow('incompatible')});
+ it('rejects stored experiment results that do not reproduce from their inputs',()=>{const experiment=makeExperiment({name:'Reproducible',description:'',researchQuestion:'',baseline:inputFromMm(4,80,.0035,1000),modified:inputFromMm(3,80,.0035,1000),mesh:null,inputSource:'user'});const tampered={...experiment,baselineResult:{...experiment.baselineResult,flowMlS:experiment.baselineResult.flowMlS+1}};expect(()=>validateProject({...base(),experiments:[tampered]})).toThrow('do not match')});
+});

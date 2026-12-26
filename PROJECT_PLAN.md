@@ -16,6 +16,8 @@
 6. **NVIDIA assistant — implemented, unverified.** Server-only schema-validated proxy, grounded experiment result objects, timeout/rate-limit handling, and local result-aware fallback. NVIDIA success/failure has not been tested against the provider.
 7. **Persistence and reports — implemented, unverified.** IndexedDB save/rename/duplicate/reopen/compare/delete/delete-all; JSON/CSV/jsPDF exports. Tests added, but not executed because dependencies are not installed.
 8. **Runtime verification — not completed.** See `docs/MANUAL_TESTING.md`; no paired anonymized scan has been run through this app in this environment.
+9. **Anatomy and segmentation analysis — implemented, needs browser verification.** Neutral label IDs, per-label voxel/physical volume totals, optional worker-based 6-connected component analysis, colored visibility controls, guided explanations, and extended mesh topology/measurement outputs.
+10. **Portable project snapshots — implemented, needs browser verification.** Strict version 1 JSON includes file references, segmentation stats, mesh/measurement metadata, and experiment history. Local IndexedDB snapshots can be opened, exported, imported and deleted. CT/mask bytes are intentionally not bundled; reopening requires selecting the referenced files again.
 
 ## Next engineering steps
 - Retry `npm install` when `registry.npmjs.org` resolves; this checkout has no npm lockfile.
@@ -23,3 +25,5 @@
 - Execute `docs/MANUAL_TESTING.md` and record actual browser, worker, WebGL, and console results.
 - Verify VTK.js mesh output, STL export and IndexedDB behavior in supported browsers.
 - Verify secret handling, provider responses, and deployment after network access is available.
+- Consider optional centerline analysis only after a reliable geometry-derived method and tests are available; no centerline is currently generated.
+- Evaluate a small legal sample workflow manually. AortaSeg-60 is CC0 per its Zenodo record but its posted archives are multi-gigabyte, so no archive is fetched or stored in this repository.

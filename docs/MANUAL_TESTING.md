@@ -2,7 +2,7 @@
 
 ## Legal test data
 
-Use one paired CT and mask case from [AortaSeg-60 on Zenodo](https://zenodo.org/records/18147026). The dataset record identifies a CC0 license and distributes NIfTI CT volumes with corresponding automated aortic masks. The annotations are automated and are not ground truth; use them only to test loading, alignment, reconstruction, and export. Review the record's current license and data description before downloading. Do not add extracted data to this repository.
+Use one paired CT and mask case from [AortaSeg-60 on Zenodo](https://zenodo.org/records/18147026). The record identifies CC0 licensing and describes 60 CT/CTA scans with corresponding TotalSegmentator-AI masks. Its six posted archives are each about 2.5–2.8 GB; do not download the whole dataset for a demo. If you choose to download, review the current record/readme, license, and archive contents first, then select one CT and its matching automated mask. Automated annotations are not ground truth. Do not add extracted data to this repository. The repository does not contain a bundled real scan.
 
 ## Setup
 
@@ -30,6 +30,15 @@ Use one paired CT and mask case from [AortaSeg-60 on Zenodo](https://zenodo.org/
 5. Save, refresh, rename, duplicate, reopen, compare two saved experiments, delete one, and exercise the delete-all control.
 6. Export JSON, CSV, and PDF. Confirm the report values match the saved record, the PDF contains a chart and assumptions, and the educational/research-only disclaimer is visible.
 7. Ask the assistant to explain the comparison. Check that its explanation uses the displayed result values and does not introduce new measurements or clinical claims.
+
+## Anatomy, segmentation, and project checks
+
+1. Select a segmentation label and reconstruct it. Confirm the app uses `Label n` unless the imported data provides a verified anatomical mapping.
+2. Change orientation presets, rotate, pan, zoom, reset the view, toggle model visibility, and adjust opacity. Check that the adjacent CT slices remain available for comparison.
+3. Run label analysis in the worker. Compare voxel counts and physical volumes with a small hand-calculated fixture. Check 6-neighbor component counts on a fixture with known separated regions. Confirm the imported mask file is unchanged.
+4. Review mesh vertex/face counts, connected components, bounds, watertightness, orientation, and whether enclosed volume is withheld for an invalid topology. These checks are mathematical properties, not clinical quality assessments.
+5. Create and export a project JSON, import it, open it from local storage, and confirm measurements/experiment history restore. Confirm CT and mask files are references and must be selected again; no volume data is bundled.
+6. Exercise delete-one and delete-all local project/experiment actions. Confirm only browser-local records are removed.
 
 ## Record results
 
