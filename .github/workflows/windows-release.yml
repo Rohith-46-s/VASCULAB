@@ -44,6 +44,13 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
+      - name: Verify packaged Next.js runtime
+        shell: pwsh
+        run: |
+          $nextPackage = "release\win-unpacked\resources\app-server\node_modules\next\package.json"
+          if (-not (Test-Path $nextPackage)) { throw "Packaged Next.js runtime not found at $nextPackage" }
+          Get-Item $nextPackage | Select-Object FullName, Length
+
       - name: Verify installer and generate SHA-256 checksum
         shell: pwsh
         run: |

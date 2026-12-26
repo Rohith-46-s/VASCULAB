@@ -29,6 +29,10 @@ function dirSizeBytes(dir) {
 
 assertExists(STANDALONE_SRC, 'Next.js standalone output (.next/standalone)');
 assertExists(path.join(STANDALONE_SRC, 'server.js'), 'Standalone server.js');
+assertExists(
+  path.join(STANDALONE_SRC, 'node_modules', 'next', 'package.json'),
+  'Next.js runtime in standalone node_modules'
+);
 assertExists(STATIC_SRC, 'Next.js static assets (.next/static)');
 assertExists(PUBLIC_SRC, 'Public assets folder (including anatomy GLBs)');
 
@@ -37,6 +41,10 @@ fs.mkdirSync(DEST, { recursive: true });
 
 console.log('1/3 Copying Next.js standalone server...');
 copyDir(STANDALONE_SRC, DEST);
+assertExists(
+  path.join(DEST, 'node_modules', 'next', 'package.json'),
+  'Next.js runtime in desktop-dist/node_modules'
+);
 
 console.log('2/3 Copying .next/static assets...');
 copyDir(STATIC_SRC, path.join(DEST, '.next', 'static'));
