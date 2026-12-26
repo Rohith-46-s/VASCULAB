@@ -10,4 +10,8 @@ Never add the key to client-visible `NEXT_PUBLIC_*` settings. Hosted NVIDIA infe
 
 ## Data and hosting limits
 
-The app does not require a database or GPU server. Projects are not yet persisted in IndexedDB and reports are not yet exported. Input files are limited to 512 MB, gzip-expanded data to 256 MB, and volumes to 50 million voxels. Processing and rendering depend on browser memory and WebGL support. Do not upload identifiable data to hosted services. Vercel Hobby and NVIDIA service quotas can change; check current provider terms before relying on hosted use.
+The app does not require a hosted database or GPU server. Experiments are stored in browser IndexedDB; CT and segmentation volumes remain in browser memory and are not copied into saved experiment records. Reports export as JSON, CSV, or PDF in the browser. Input files are limited to 512 MB, gzip-expanded data to 256 MB, and volumes to 50 million voxels. Processing and rendering depend on browser memory and WebGL support. Do not upload identifiable data to hosted services. Vercel Hobby and NVIDIA service quotas can change; check current provider terms before relying on hosted use.
+
+## Manual validation
+
+See [MANUAL_TESTING.md](docs/MANUAL_TESTING.md) for local test data guidance, imaging checks, experiment persistence checks, and report checks. Do not treat a manual verification step as complete until it has actually been performed.

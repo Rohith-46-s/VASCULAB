@@ -70,7 +70,6 @@ export function validatePair(volume: Volume, mask: Volume): string[] {
     else { const a=v.affine; const det=a[0][0]*(a[1][1]*a[2][2]-a[1][2]*a[2][1])-a[0][1]*(a[1][0]*a[2][2]-a[1][2]*a[2][0])+a[0][2]*(a[1][0]*a[2][1]-a[1][1]*a[2][0]); if(Math.abs(det)<1e-9)errors.push(`${label} affine is singular and cannot map voxel coordinates to physical space.`); }
   }
   if (volume.spatialUnit === 'unknown' || mask.spatialUnit === 'unknown') errors.push('At least one file has unknown spatial units. Physical alignment and mesh scale cannot be verified.');
-  if (volume.spatialUnit !== mask.spatialUnit) errors.push(`Spatial units differ (${volume.spatialUnit} vs ${mask.spatialUnit}); convert both files to the same known unit first.`);
   if (!volume.dims.every((n, i) => n === mask.dims[i])) errors.push(`Dimensions differ: CT ${volume.dims.join(' × ')} vs mask ${mask.dims.join(' × ')}.`);
   const unitLabel=(v:Volume)=>v.spatialUnit==='unknown'?'unknown native units':'mm';
   if (!volume.spacing.every((n, i) => Math.abs(n - mask.spacing[i]) <= 1e-4)) errors.push(`Voxel spacing differs: CT ${volume.spacing.map(v=>v.toFixed(4)).join(' × ')} ${unitLabel(volume)} vs mask ${mask.spacing.map(v=>v.toFixed(4)).join(' × ')} ${unitLabel(mask)}.`);
