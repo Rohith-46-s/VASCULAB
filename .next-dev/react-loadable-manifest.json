@@ -17,8 +17,14 @@
       "static/chunks/_app-pages-browser_components_AnatomyModelViewer_tsx.js"
     ]
   },
-  "components/BioLabWorkspace.tsx -> @/components/MoleculeViewer": {
-    "id": "components/BioLabWorkspace.tsx -> @/components/MoleculeViewer",
+  "components/BuiltInAnatomyLibrary.tsx -> @/components/AnatomyModelViewer": {
+    "id": "components/BuiltInAnatomyLibrary.tsx -> @/components/AnatomyModelViewer",
+    "files": [
+      "static/chunks/_app-pages-browser_components_AnatomyModelViewer_tsx.js"
+    ]
+  },
+  "components/PharmacologyLabPanel.tsx -> @/components/MoleculeViewer": {
+    "id": "components/PharmacologyLabPanel.tsx -> @/components/MoleculeViewer",
     "files": [
       "static/chunks/_app-pages-browser_components_MoleculeViewer_tsx.js"
     ]

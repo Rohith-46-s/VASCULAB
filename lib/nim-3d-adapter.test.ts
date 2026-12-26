@@ -27,46 +27,34 @@ function createSyntheticGlb(jsonText = '{"asset":{"version":"2.0"}}'): ArrayBuff
 }
 
 describe('NIM 3D adapter and asset validation', () => {
-  const samplePngDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const samplePngDataUrl =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
-  it('builds a valid hosted TRELLIS text-to-3D request and enforces 77-char limit', () => {
-    const ok = buildNim3DRequest({
+  it('rejects hosted microsoft/trellis requests because no free hosted endpoint is available', () => {
+    const textReq = buildNim3DRequest({
       mode: 'text-to-3d',
       modelId: 'microsoft/trellis',
       prompt: 'Human heart with clearly separated chambers',
       options: { outputFormat: 'glb', seed: 42, ssSamplingSteps: 20 },
     });
-    expect(ok.ok).toBe(true);
-    if (ok.ok) {
-      expect(ok.request.url).toBe('https://ai.api.nvidia.com/v1/genai/microsoft/trellis');
-      expect(ok.request.body.output_format).toBe('glb');
-      expect(ok.request.body.seed).toBe(42);
-      expect(ok.request.body.ss_sampling_steps).toBe(20);
-    }
+    expect(textReq).toMatchObject({ ok: false, code: 'model_unavailable' });
 
-    const tooLong = buildNim3DRequest({
-      mode: 'text-to-3d',
-      modelId: 'microsoft/trellis',
-      prompt: 'x'.repeat(80),
-    });
-    expect(tooLong.ok).toBe(false);
-  });
-
-  it('builds TRELLIS image-to-3D and self-hosted TRELLIS.2 requests', () => {
-    const trellisImg = buildNim3DRequest({
+    const imgReq = buildNim3DRequest({
       mode: 'image-to-3d',
       modelId: 'microsoft/trellis',
       imageDataUrl: samplePngDataUrl,
     });
-    expect(trellisImg.ok).toBe(true);
+    expect(imgReq).toMatchObject({ ok: false, code: 'model_unavailable' });
+  });
 
+  it('builds self-hosted TRELLIS.2 image-to-3D requests and rejects text-to-3D', () => {
     const trellis2Text = buildNim3DRequest({
       mode: 'text-to-3d',
       modelId: 'microsoft/trellis.2',
       prompt: 'Aorta',
       selfHostedUrl: 'https://nim.example.org',
     });
-    expect(trellis2Text.ok).toBe(false);
+    expect(trellis2Text).toMatchObject({ ok: false, code: 'unsupported_capability' });
 
     const trellis2Img = buildNim3DRequest({
       mode: 'image-to-3d',
@@ -77,7 +65,16 @@ describe('NIM 3D adapter and asset validation', () => {
     expect(trellis2Img.ok).toBe(true);
     if (trellis2Img.ok) {
       expect(trellis2Img.request.url).toBe('https://nim.example.org/v1/infer');
+      expect(trellis2Img.request.outputFormat).toBe('glb');
     }
+
+    const badUrl = buildNim3DRequest({
+      mode: 'image-to-3d',
+      modelId: 'microsoft/trellis.2',
+      imageDataUrl: samplePngDataUrl,
+      selfHostedUrl: 'http://169.254.169.254/latest',
+    });
+    expect(badUrl).toMatchObject({ ok: false, code: 'model_unavailable' });
   });
 
   it('blocks unsafe or non-HTTPS remote self-hosted NIM URLs while allowing loopback HTTP', () => {

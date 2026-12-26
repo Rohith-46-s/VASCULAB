@@ -11,6 +11,7 @@ import {
 } from 'react';
 import {
   DEFAULT_AI_PREFERENCES,
+  deriveCredentialState,
   getDecryptedApiKey,
   loadAiSettings,
   removeAiKey,
@@ -20,6 +21,7 @@ import {
   type AiPreferences,
   type AiSettingsSnapshot,
   type AiTestSummary,
+  type CredentialState,
 } from '@/lib/ai-settings-store';
 
 export type DialogMode = 'first-launch' | 'settings';
@@ -32,6 +34,7 @@ export type ConnectionTestOptions = {
 
 type AiSettingsContextValue = {
   settings: AiSettingsSnapshot;
+  credentialState: CredentialState;
   loading: boolean;
   storageError: string;
   dialogOpen: boolean;
@@ -39,9 +42,9 @@ type AiSettingsContextValue = {
   openSettings: () => void;
   closeDialog: () => void;
   dismissFirstLaunch: () => Promise<void>;
-  saveKey: (apiKey: string) => Promise<void>;
+  saveKey: (apiKey: string) => Promise<AiSettingsSnapshot>;
   removeKey: () => Promise<void>;
-  savePreferences: (patch: Partial<AiPreferences>) => Promise<void>;
+  savePreferences: (patch: Partial<AiPreferences>) => Promise<AiSettingsSnapshot>;
   resetAll: () => Promise<void>;
   getApiKey: () => Promise<string | null>;
   testConnection: (modelId: string, options?: ConnectionTestOptions) => Promise<AiTestSummary>;
@@ -53,6 +56,7 @@ const INITIAL_SNAPSHOT: AiSettingsSnapshot = {
   maskedHint: '',
   keyUpdatedAt: null,
   cryptoAvailable: true,
+  credentialError: '',
 };
 
 const AiSettingsContext = createContext<AiSettingsContextValue | null>(null);
@@ -60,6 +64,7 @@ const AiSettingsContext = createContext<AiSettingsContextValue | null>(null);
 export function AiSettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<AiSettingsSnapshot>(INITIAL_SNAPSHOT);
   const [loading, setLoading] = useState(true);
+  const [savingKey, setSavingKey] = useState(false);
   const [storageError, setStorageError] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogMode, setDialogMode] = useState<DialogMode>('settings');
@@ -70,7 +75,7 @@ export function AiSettingsProvider({ children }: { children: ReactNode }) {
       .then((snapshot) => {
         if (!active) return;
         setSettings(snapshot);
-        setStorageError('');
+        setStorageError(snapshot.credentialError || '');
         if (!snapshot.isConfigured && !snapshot.setupDismissed) {
           setDialogMode('first-launch');
           setDialogOpen(true);
@@ -104,17 +109,30 @@ export function AiSettingsProvider({ children }: { children: ReactNode }) {
     try {
       const updated = await saveAiPreferences({ setupDismissed: true });
       setSettings(updated);
-      setStorageError('');
     } catch (error) {
       setStorageError(error instanceof Error ? error.message : 'Could not save setup preference.');
     }
   }, []);
 
-  const saveKey = useCallback(async (apiKey: string) => {
-    await saveAiKey(apiKey);
-    const updated = await saveAiPreferences({ setupDismissed: true });
-    setSettings(updated);
-    setStorageError('');
+  const saveKey = useCallback(async (apiKey: string): Promise<AiSettingsSnapshot> => {
+    setSavingKey(true);
+    try {
+      await saveAiKey(apiKey);
+      const updated = await saveAiPreferences({ setupDismissed: true, lastTest: null });
+      if (!updated.isConfigured) {
+        throw new Error(
+          updated.credentialError || 'Saved API key could not be verified in local browser storage.'
+        );
+      }
+      setSettings(updated);
+      setStorageError('');
+      return updated;
+    } catch (error) {
+      setStorageError(error instanceof Error ? error.message : 'Could not store API key locally.');
+      throw error;
+    } finally {
+      setSavingKey(false);
+    }
   }, []);
 
   const removeKey = useCallback(async () => {
@@ -123,10 +141,11 @@ export function AiSettingsProvider({ children }: { children: ReactNode }) {
     setStorageError('');
   }, []);
 
-  const savePreferences = useCallback(async (patch: Partial<AiPreferences>) => {
+  const savePreferences = useCallback(async (patch: Partial<AiPreferences>): Promise<AiSettingsSnapshot> => {
     const updated = await saveAiPreferences(patch);
     setSettings(updated);
-    setStorageError('');
+    setStorageError(updated.credentialError || '');
+    return updated;
   }, []);
 
   const resetAll = useCallback(async () => {
@@ -165,6 +184,7 @@ export function AiSettingsProvider({ children }: { children: ReactNode }) {
           ok?: boolean;
           code?: string;
           errorCode?: string;
+          httpStatus?: number;
           message?: string;
           error?: string;
           verificationLevel?: AiTestSummary['verificationLevel'];
@@ -174,6 +194,7 @@ export function AiSettingsProvider({ children }: { children: ReactNode }) {
         summary = {
           ok: Boolean(response.ok && data.ok),
           code: data.errorCode ?? data.code,
+          httpStatus: typeof data.httpStatus === 'number' ? data.httpStatus : response.ok ? undefined : response.status,
           message:
             data.message ||
             data.error ||
@@ -199,7 +220,7 @@ export function AiSettingsProvider({ children }: { children: ReactNode }) {
           const updated = await saveAiPreferences({ lastTest: summary });
           setSettings(updated);
         } catch {
-          // Non-fatal: still return the live test result to the caller.
+          // Non-fatal: still return live test outcome.
         }
       }
 
@@ -208,9 +229,15 @@ export function AiSettingsProvider({ children }: { children: ReactNode }) {
     [settings.selfHosted3dUrl]
   );
 
+  const credentialState = useMemo(
+    () => deriveCredentialState(settings, savingKey),
+    [settings, savingKey]
+  );
+
   const value = useMemo<AiSettingsContextValue>(
     () => ({
       settings,
+      credentialState,
       loading,
       storageError,
       dialogOpen,
@@ -227,6 +254,7 @@ export function AiSettingsProvider({ children }: { children: ReactNode }) {
     }),
     [
       settings,
+      credentialState,
       loading,
       storageError,
       dialogOpen,

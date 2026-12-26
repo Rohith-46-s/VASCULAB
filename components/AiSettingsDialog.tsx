@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   ExternalLink,
   Eye,
@@ -15,23 +16,32 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  getModelById,
-  getModelsForTask,
+  getFreeHostedModels,
+  getSelfHostedModels,
+  getUnavailableModels,
   NVIDIA_API_KEYS_URL,
-  type NimModelDefinition,
+  NVIDIA_CATALOG_URL,
 } from '@/lib/nvidia-models';
-import type { AiTestSummary } from '@/lib/ai-settings-store';
+import type { AiTestSummary, CredentialState } from '@/lib/ai-settings-store';
 import { useAiSettings } from '@/components/AiSettingsContext';
 
-function unique3DModels(): NimModelDefinition[] {
-  const map = new Map<string, NimModelDefinition>();
-  for (const model of getModelsForTask('text-to-3d')) map.set(model.id, model);
-  for (const model of getModelsForTask('image-to-3d')) map.set(model.id, model);
-  return [...map.values()];
+function stateLabel(state: CredentialState): { text: string; tone: 'ok' | 'warn' | 'bad' | 'neutral' } {
+  switch (state) {
+    case 'saving':
+      return { text: 'Saving…', tone: 'neutral' };
+    case 'configured_locally':
+      return { text: 'Configured locally', tone: 'warn' };
+    case 'connection_verified':
+      return { text: 'Connection verified', tone: 'ok' };
+    case 'connection_failed':
+      return { text: 'Connection failed', tone: 'bad' };
+    default:
+      return { text: 'Not configured', tone: 'neutral' };
+  }
 }
 
 function verificationText(level?: AiTestSummary['verificationLevel']): string {
-  if (level === 'live-chat') return 'Live inference verified';
+  if (level === 'live-chat') return 'Live chat completion verified';
   if (level === 'key-verified') return 'API key verified against catalog';
   if (level === 'self-hosted-health') return 'Self-hosted health endpoint ready';
   return '';
@@ -40,6 +50,7 @@ function verificationText(level?: AiTestSummary['verificationLevel']): string {
 export default function AiSettingsDialog() {
   const {
     settings,
+    credentialState,
     storageError,
     dialogOpen,
     dialogMode,
@@ -56,8 +67,6 @@ export default function AiSettingsDialog() {
   const [showKey, setShowKey] = useState(false);
   const [languageModel, setLanguageModel] = useState(settings.languageModel);
   const [tutorModel, setTutorModel] = useState(settings.tutorModel);
-  const [imageModel, setImageModel] = useState(settings.imageModel);
-  const [model3d, setModel3d] = useState(settings.model3d);
   const [selfHosted3dUrl, setSelfHosted3dUrl] = useState(settings.selfHosted3dUrl);
   const [busy, setBusy] = useState<'idle' | 'saving' | 'testing' | 'removing' | 'resetting'>('idle');
   const [notice, setNotice] = useState('');
@@ -66,32 +75,32 @@ export default function AiSettingsDialog() {
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
 
-  const chatModels = useMemo(() => getModelsForTask('chat'), []);
-  const tutorModels = useMemo(() => getModelsForTask('tutor'), []);
-  const imageModels = useMemo(() => getModelsForTask('image-generation'), []);
-  const models3d = useMemo(() => unique3DModels(), []);
-  const active3dModel = getModelById(model3d);
-  const activeTutorModel = getModelById(tutorModel);
-  const activeImageModel = getModelById(imageModel);
+  const freeChatModels = useMemo(() => getFreeHostedModels('chat'), []);
+  const freeTutorModels = useMemo(() => getFreeHostedModels('tutor'), []);
+  const selfHostedModels = useMemo(() => getSelfHostedModels(), []);
+  const unavailableModels = useMemo(() => getUnavailableModels(), []);
 
+  // Only initialize draft fields when transitioning from closed -> open so background
+  // settings updates (e.g. persisting a test result) never wipe the user's unsaved key input.
   useEffect(() => {
-    if (!dialogOpen) return;
-    returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setKeyDraft('');
-    setShowKey(false);
-    setLanguageModel(settings.languageModel);
-    setTutorModel(settings.tutorModel);
-    setImageModel(settings.imageModel);
-    setModel3d(settings.model3d);
-    setSelfHosted3dUrl(settings.selfHosted3dUrl);
-    setTestResult(settings.lastTest);
-    setNotice('');
-    setError('');
-    setTimeout(() => dialogRef.current?.focus(), 0);
-    return () => {
+    if (dialogOpen && !wasOpenRef.current) {
+      returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setKeyDraft('');
+      setShowKey(false);
+      setLanguageModel(settings.languageModel);
+      setTutorModel(settings.tutorModel);
+      setSelfHosted3dUrl(settings.selfHosted3dUrl);
+      setTestResult(settings.lastTest);
+      setNotice('');
+      setError('');
+      setTimeout(() => dialogRef.current?.focus(), 0);
+    }
+    if (!dialogOpen && wasOpenRef.current) {
       returnFocusRef.current?.focus?.();
-    };
+    }
+    wasOpenRef.current = dialogOpen;
   }, [dialogOpen, settings]);
 
   useEffect(() => {
@@ -109,6 +118,7 @@ export default function AiSettingsDialog() {
   if (!dialogOpen) return null;
 
   const isFirstLaunch = dialogMode === 'first-launch';
+  const badge = stateLabel(credentialState);
 
   async function handleSave() {
     setBusy('saving');
@@ -116,26 +126,29 @@ export default function AiSettingsDialog() {
     setNotice('');
     try {
       const trimmedKey = keyDraft.trim();
+      let savedNewKey = false;
       if (trimmedKey) {
         await saveKey(trimmedKey);
         setKeyDraft('');
         setShowKey(false);
+        setTestResult(null);
+        savedNewKey = true;
       }
       await savePreferences({
         setupDismissed: true,
         languageModel,
         tutorModel,
-        imageModel,
-        model3d,
+        imageModel: '',
+        model3d: selfHosted3dUrl.trim() ? 'microsoft/trellis.2' : '',
         selfHosted3dUrl: selfHosted3dUrl.trim(),
       });
       setNotice(
-        trimmedKey
-          ? 'NVIDIA NIM API key encrypted locally and model preferences saved.'
-          : 'Model preferences saved in this browser.'
+        savedNewKey
+          ? 'API key encrypted locally and verified in IndexedDB. Click "Test connection" to verify live access.'
+          : 'Model preferences saved locally in this browser.'
       );
-      if (isFirstLaunch) {
-        closeDialog();
+      if (isFirstLaunch && savedNewKey) {
+        setTimeout(() => closeDialog(), 600);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save NVIDIA NIM settings.');
@@ -185,6 +198,7 @@ export default function AiSettingsDialog() {
     try {
       await resetAll();
       setKeyDraft('');
+      setSelfHosted3dUrl('');
       setTestResult(null);
       setNotice('AI settings and encrypted key cleared. Defaults restored.');
     } catch (err) {
@@ -218,13 +232,13 @@ export default function AiSettingsDialog() {
       >
         <div className="modal-head">
           <div>
-            <div className="eyebrow">NVIDIA NIM · Bring Your Own Key</div>
+            <div className="eyebrow">NVIDIA NIM · Free Hosted Endpoints Only</div>
             <h2 id="ai-settings-title">
-              {isFirstLaunch ? 'Configure NVIDIA NIM AI (optional)' : 'AI Settings & Model Registry'}
+              {isFirstLaunch ? 'Configure NVIDIA NIM AI (optional)' : 'AI Settings & Verified Models'}
             </h2>
             <p id="ai-settings-desc" className="sub tiny">
-              Every user supplies their own NVIDIA NIM API key. You can skip setup and use all imaging, anatomy,
-              pharmacology, molecular, and flow labs without AI.
+              Every user supplies their own NVIDIA NIM key. You can skip AI setup and use every imaging, anatomy,
+              pharmacology, molecular, and flow workspace locally.
             </p>
           </div>
           <button
@@ -238,7 +252,9 @@ export default function AiSettingsDialog() {
         </div>
 
         <div className="modal-body">
-          {storageError && <div className="validation bad">{storageError}</div>}
+          {(storageError || settings.credentialError) && (
+            <div className="validation bad">{storageError || settings.credentialError}</div>
+          )}
           {!settings.cryptoAvailable && (
             <div className="validation bad">
               Web Crypto AES-GCM encryption is unavailable in this browser context. Open VASCULAB over HTTPS or
@@ -252,17 +268,17 @@ export default function AiSettingsDialog() {
                 <h3>
                   <KeyRound size={15} aria-hidden="true" /> NVIDIA NIM API key
                 </h3>
-                <p className="sub tiny">
-                  Status:{' '}
-                  <strong>
-                    {settings.isConfigured
-                      ? `Configured (${settings.maskedHint})`
-                      : 'Not configured'}
-                  </strong>
-                  {settings.keyUpdatedAt && (
-                    <> · Updated {new Date(settings.keyUpdatedAt).toLocaleDateString()}</>
+                <div className="status-row">
+                  <span className={`status-pill ${badge.tone}`}>{badge.text}</span>
+                  {settings.isConfigured && settings.maskedHint && (
+                    <span className="mono-meta">Saved: {settings.maskedHint}</span>
                   )}
-                </p>
+                  {settings.keyUpdatedAt && (
+                    <span className="sub tiny">
+                      Updated {new Date(settings.keyUpdatedAt).toLocaleDateString()}
+                    </span>
+                  )}
+                </div>
               </div>
               <a
                 className="button secondary compact"
@@ -270,7 +286,7 @@ export default function AiSettingsDialog() {
                 target="_blank"
                 rel="noreferrer"
               >
-                Get API key <ExternalLink size={12} aria-hidden="true" />
+                Get free API key <ExternalLink size={12} aria-hidden="true" />
               </a>
             </div>
 
@@ -303,27 +319,39 @@ export default function AiSettingsDialog() {
               <ShieldCheck size={14} aria-hidden="true" />
               <div>
                 <strong>Local-first encrypted storage:</strong> Saved keys are encrypted in this browser&apos;s IndexedDB
-                using Web Crypto AES-GCM with a non-extractable device key and never stored in localStorage or server
-                databases. Decrypted keys are sent only on demand for the specific NVIDIA NIM request. Browser-side
-                storage does not protect against active XSS or a compromised device. NVIDIA applies its own rate limits,
-                model availability, and terms of service.
+                with Web Crypto AES-GCM and a non-extractable device key, and verified immediately after saving. Never
+                stored in localStorage or server databases. Browser-side storage cannot protect against active XSS or a
+                compromised device. Free trial endpoints enforce rate limits and may log prompts under NVIDIA trial terms.
               </div>
             </div>
           </section>
 
           <section className="settings-section">
-            <h3>Model selection by task</h3>
-            <p className="sub tiny">
-              Models are grouped strictly by verified capabilities. A text model cannot perform image or 3D generation.
-            </p>
+            <div className="settings-section-head">
+              <div>
+                <h3>1. Free NVIDIA hosted endpoints (selectable)</h3>
+                <p className="sub tiny">
+                  Verified present in NVIDIA&apos;s live <code>/v1/models</code> catalog on 2026-12-26. Saving a key does
+                  not guarantee live access until tested.
+                </p>
+              </div>
+              <a
+                className="text-button"
+                href={NVIDIA_CATALOG_URL}
+                target="_blank"
+                rel="noreferrer"
+              >
+                NVIDIA model catalog <ExternalLink size={11} aria-hidden="true" />
+              </a>
+            </div>
 
             <div className="settings-grid">
               <label className="expfield">
                 Language model
                 <select value={languageModel} onChange={(event) => setLanguageModel(event.target.value)}>
-                  {chatModels.map((model) => (
+                  {freeChatModels.map((model) => (
                     <option key={model.id} value={model.id}>
-                      {model.displayName} ({model.availabilityLabel})
+                      {model.displayName}
                     </option>
                   ))}
                 </select>
@@ -332,90 +360,109 @@ export default function AiSettingsDialog() {
               <label className="expfield">
                 Learning tutor model
                 <select value={tutorModel} onChange={(event) => setTutorModel(event.target.value)}>
-                  {tutorModels.map((model) => (
+                  {freeTutorModels.map((model) => (
                     <option key={model.id} value={model.id}>
-                      {model.displayName} ({model.availabilityLabel})
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="expfield">
-                Image generation model
-                <select value={imageModel} onChange={(event) => setImageModel(event.target.value)}>
-                  {imageModels.map((model) => (
-                    <option key={model.id} value={model.id}>
-                      {model.displayName} ({model.availabilityLabel})
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="expfield">
-                3D generation model
-                <select value={model3d} onChange={(event) => setModel3d(event.target.value)}>
-                  {models3d.map((model) => (
-                    <option key={model.id} value={model.id}>
-                      {model.displayName} ({model.availabilityLabel})
+                      {model.displayName}
                     </option>
                   ))}
                 </select>
               </label>
             </div>
 
-            {active3dModel?.availability === 'self-hosted-nim' && (
-              <label className="expfield">
-                Self-hosted NIM endpoint URL (required for {active3dModel.displayName})
-                <input
-                  type="url"
-                  className="input"
-                  placeholder="https://your-nim-host.example.com or http://localhost:8000"
-                  value={selfHosted3dUrl}
-                  onChange={(event) => setSelfHosted3dUrl(event.target.value)}
-                />
-                <span className="sub tiny">
-                  Use HTTPS for remote hosts. Plain HTTP is allowed only for loopback addresses (localhost / 127.0.0.1).
-                </span>
-              </label>
-            )}
+            <div className="model-card-grid two-col">
+              {freeTutorModels.map((model) => (
+                <article className="model-card" key={model.id}>
+                  <div className="model-card-head">
+                    <b>{model.displayName}</b>
+                    <span className="availability-badge hosted">{model.availabilityLabel}</span>
+                  </div>
+                  <p className="sub tiny">{model.description}</p>
+                  <div className="model-meta">
+                    <span>ID: {model.id}</span>
+                    <span>Tasks: {model.tasks.join(', ')}</span>
+                    <span>Verified in live catalog: {model.lastVerified}</span>
+                  </div>
+                  <div className="model-card-actions">
+                    <button
+                      type="button"
+                      className="button secondary compact"
+                      disabled={busy !== 'idle'}
+                      onClick={() => void handleTest(model.id)}
+                    >
+                      {busy === 'testing' ? <Loader2 size={12} className="spin" aria-hidden="true" /> : null}
+                      Test connection
+                    </button>
+                    <a href={model.catalogUrl} target="_blank" rel="noreferrer" className="text-button">
+                      Model page <ExternalLink size={11} aria-hidden="true" />
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
 
+          <section className="settings-section">
+            <h3>2. Downloadable / self-hosted NIM models (optional)</h3>
+            <p className="sub tiny">
+              These models do not have free NVIDIA-hosted serverless endpoints. They are only usable if you run the
+              container on your own GPU.
+            </p>
+            {selfHostedModels.map((model) => (
+              <article className="model-card" key={model.id}>
+                <div className="model-card-head">
+                  <b>{model.displayName}</b>
+                  <span className="availability-badge self-hosted">{model.availabilityLabel}</span>
+                </div>
+                <p className="sub tiny">{model.unavailableReason || model.description}</p>
+                <label className="expfield" style={{ marginTop: 4 }}>
+                  Optional self-hosted endpoint URL
+                  <input
+                    type="url"
+                    className="input"
+                    placeholder="https://your-nim-host.example.com or http://localhost:8000"
+                    value={selfHosted3dUrl}
+                    onChange={(event) => setSelfHosted3dUrl(event.target.value)}
+                  />
+                </label>
+                <div className="model-card-actions">
+                  <button
+                    type="button"
+                    className="button secondary compact"
+                    disabled={busy !== 'idle' || !selfHosted3dUrl.trim()}
+                    onClick={() => void handleTest(model.id)}
+                  >
+                    Test self-hosted health
+                  </button>
+                  <a href={model.catalogUrl} target="_blank" rel="noreferrer" className="text-button">
+                    Deployment docs <ExternalLink size={11} aria-hidden="true" />
+                  </a>
+                </div>
+              </article>
+            ))}
+          </section>
+
+          <section className="settings-section">
+            <h3>3. Unavailable / disabled models</h3>
+            <p className="sub tiny">
+              Disabled in VASCULAB because they are not currently available as free NVIDIA-hosted endpoints.
+            </p>
             <div className="model-card-grid">
-              {[activeTutorModel, activeImageModel, active3dModel]
-                .filter((m): m is NimModelDefinition => Boolean(m))
-                .map((model) => (
-                  <article className="model-card" key={model.id}>
-                    <div className="model-card-head">
-                      <b>{model.displayName}</b>
-                      <span
-                        className={`availability-badge ${
-                          model.availability === 'hosted-api' ? 'hosted' : 'self-hosted'
-                        }`}
-                      >
-                        {model.availabilityLabel}
-                      </span>
-                    </div>
-                    <p className="sub tiny">{model.description}</p>
-                    <div className="model-meta">
-                      <span>Tasks: {model.tasks.join(', ')}</span>
-                      <span>In: {model.inputModalities.join(', ')} → Out: {model.outputModalities.join(', ')}</span>
-                      <span>Protocol: {model.protocol}</span>
-                    </div>
-                    <div className="model-card-actions">
-                      <button
-                        type="button"
-                        className="button secondary compact"
-                        disabled={busy !== 'idle'}
-                        onClick={() => void handleTest(model.id)}
-                      >
-                        {busy === 'testing' ? <Loader2 size={12} className="spin" aria-hidden="true" /> : null}
-                        Test connection
-                      </button>
-                      <a href={model.catalogUrl} target="_blank" rel="noreferrer" className="text-button">
-                        NVIDIA catalog <ExternalLink size={11} aria-hidden="true" />
-                      </a>
-                    </div>
-                  </article>
-                ))}
+              {unavailableModels.map((model) => (
+                <article className="model-card unavailable" key={model.id}>
+                  <div className="model-card-head">
+                    <b>{model.displayName}</b>
+                    <span className="availability-badge unavailable-badge">{model.availabilityLabel}</span>
+                  </div>
+                  <p className="sub tiny">{model.unavailableReason}</p>
+                  <div className="model-meta">
+                    <span>ID: {model.id}</span>
+                    <span>Checked: {model.lastVerified}</span>
+                  </div>
+                  <a href={model.catalogUrl} target="_blank" rel="noreferrer" className="text-button">
+                    Official page <ExternalLink size={11} aria-hidden="true" />
+                  </a>
+                </article>
+              ))}
             </div>
           </section>
 
@@ -427,7 +474,10 @@ export default function AiSettingsDialog() {
                 ) : (
                   <XCircle size={15} aria-hidden="true" />
                 )}
-                <strong>{testResult.ok ? 'Connection check passed' : 'Connection check failed'}</strong>
+                <strong>{testResult.ok ? 'Connection verified' : 'Connection test failed'}</strong>
+                {typeof testResult.httpStatus === 'number' && (
+                  <span className="mono-meta">HTTP {testResult.httpStatus}</span>
+                )}
                 {typeof testResult.latencyMs === 'number' && (
                   <span className="mono-meta">{testResult.latencyMs} ms</span>
                 )}
@@ -450,6 +500,7 @@ export default function AiSettingsDialog() {
           )}
           {error && (
             <div className="validation bad" role="alert">
+              <AlertTriangle size={14} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 6 }} />
               {error}
             </div>
           )}
@@ -464,7 +515,7 @@ export default function AiSettingsDialog() {
                 disabled={busy !== 'idle'}
                 onClick={() => void handleRemoveKey()}
               >
-                <Trash2 size={14} aria-hidden="true" /> Remove stored key
+                <Trash2 size={14} aria-hidden="true" /> Remove key
               </button>
             )}
             {!isFirstLaunch && (
@@ -474,7 +525,7 @@ export default function AiSettingsDialog() {
                 disabled={busy !== 'idle'}
                 onClick={() => void handleReset()}
               >
-                <RotateCcw size={14} aria-hidden="true" /> Reset AI configuration
+                <RotateCcw size={14} aria-hidden="true" /> Reset AI settings
               </button>
             )}
           </div>

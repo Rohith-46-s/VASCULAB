@@ -2,7 +2,12 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { AI_ANATOMY_DISCLAIMER, base64ToArrayBuffer, validateGlbBuffer, validateStlBuffer } from '@/lib/asset-validation';
 import { buildNim3DRequest, extractBase64Artifact } from '@/lib/nim-3d-adapter';
-import { classifyNimException, classifyNimStatus } from '@/lib/nvidia-errors';
+import {
+  classifyNimException,
+  classifyNimStatus,
+  extractSafeProviderDetail,
+  NIM_TIMEOUTS,
+} from '@/lib/nvidia-errors';
 
 export const runtime = 'nodejs';
 
@@ -52,7 +57,7 @@ export async function POST(req: Request) {
   const key = userKey || serverKey;
   const keySource: 'user' | 'server' = userKey ? 'user' : 'server';
 
-  if (model.availability === 'hosted-api' && !key) {
+  if (model.availability === 'free-hosted' && !key) {
     return NextResponse.json(
       {
         ok: false,
@@ -67,7 +72,7 @@ export async function POST(req: Request) {
   const onAbort = () => controller.abort();
   if (req.signal.aborted) controller.abort();
   else req.signal.addEventListener('abort', onAbort, { once: true });
-  const timer = setTimeout(() => controller.abort(), 120_000);
+  const timer = setTimeout(() => controller.abort(), NIM_TIMEOUTS.generation3dMs);
 
   try {
     const headers: Record<string, string> = {
@@ -84,9 +89,10 @@ export async function POST(req: Request) {
     });
 
     if (!response.ok) {
-      const classified = classifyNimStatus(response.status, keySource);
+      const detail = extractSafeProviderDetail(await response.text().catch(() => ''));
+      const classified = classifyNimStatus(response.status, keySource, detail);
       return NextResponse.json(
-        { ok: false, errorCode: classified.code, status: response.status, error: classified.message },
+        { ok: false, errorCode: classified.code, httpStatus: response.status, error: classified.message },
         { status: response.status === 429 ? 429 : response.status >= 400 ? response.status : 502, headers: NO_STORE }
       );
     }
@@ -142,7 +148,11 @@ export async function POST(req: Request) {
         { status: 499, headers: NO_STORE }
       );
     }
-    const classified = classifyNimException(error, error instanceof Error && error.name === 'AbortError');
+    const classified = classifyNimException(
+      error,
+      error instanceof Error && error.name === 'AbortError',
+      NIM_TIMEOUTS.generation3dMs
+    );
     return NextResponse.json(
       { ok: false, errorCode: classified.code, error: classified.message },
       { status: classified.code === 'timeout' ? 504 : 502, headers: NO_STORE }

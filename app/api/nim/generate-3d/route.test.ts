@@ -20,6 +20,9 @@ function syntheticGlbBase64(): string {
   return Buffer.from(buf).toString('base64');
 }
 
+const samplePngDataUrl =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
 function makeReq(body: unknown, apiKey?: string) {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (apiKey) headers['x-nvidia-api-key'] = apiKey;
@@ -36,14 +39,19 @@ afterEach(() => {
 });
 
 describe('/api/nim/generate-3d', () => {
-  it('returns 401 missing_key when no user or server key is available', async () => {
+  it('returns 503 model_unavailable for hosted microsoft/trellis without calling upstream fetch', async () => {
     vi.stubEnv('NVIDIA_API_KEY', '');
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+
     const res = await POST(
-      makeReq({ mode: 'text-to-3d', modelId: 'microsoft/trellis', prompt: 'Human heart' })
+      makeReq({ mode: 'text-to-3d', modelId: 'microsoft/trellis', prompt: 'Human heart' }, 'nvapi-secret')
     );
     const data = await res.json();
-    expect(res.status).toBe(401);
-    expect(data.errorCode).toBe('missing_key');
+    expect(res.status).toBe(503);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(data.errorCode).toBe('model_unavailable');
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('rejects unsupported capabilities and malformed payloads', async () => {
@@ -56,13 +64,13 @@ describe('/api/nim/generate-3d', () => {
     expect(invalid.status).toBe(400);
   });
 
-  it('forwards valid TRELLIS request, validates GLB, attaches disclaimer, and never leaks key', async () => {
+  it('forwards valid self-hosted TRELLIS.2 image-to-3D request, validates GLB, attaches disclaimer, and never leaks key', async () => {
     vi.stubEnv('NVIDIA_API_KEY', '');
     const glbB64 = syntheticGlbBase64();
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url, init) => {
-        expect(String(url)).toBe('https://ai.api.nvidia.com/v1/genai/microsoft/trellis');
+        expect(String(url)).toBe('https://nim.example.org/v1/infer');
         expect(new Headers(init?.headers).get('authorization')).toBe('Bearer nvapi-secret-3d');
         return new Response(JSON.stringify({ artifacts: [{ base64: glbB64 }] }), {
           status: 200,
@@ -73,7 +81,13 @@ describe('/api/nim/generate-3d', () => {
 
     const res = await POST(
       makeReq(
-        { mode: 'text-to-3d', modelId: 'microsoft/trellis', prompt: 'DNA double helix', options: { outputFormat: 'glb' } },
+        {
+          mode: 'image-to-3d',
+          modelId: 'microsoft/trellis.2',
+          imageDataUrl: samplePngDataUrl,
+          selfHostedUrl: 'https://nim.example.org',
+          options: { outputFormat: 'glb' },
+        },
         'nvapi-secret-3d'
       )
     );
@@ -86,20 +100,31 @@ describe('/api/nim/generate-3d', () => {
     expect(JSON.stringify(data)).not.toContain('nvapi-secret-3d');
   });
 
-  it('rejects malformed GLB data returned by the upstream endpoint', async () => {
+  it('rejects malformed GLB data returned by the self-hosted endpoint', async () => {
     vi.stubEnv('NVIDIA_API_KEY', '');
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        new Response(JSON.stringify({ artifacts: [{ base64: Buffer.from('not-a-glb-file-at-all-1234').toString('base64') }] }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        })
+        new Response(
+          JSON.stringify({ artifacts: [{ base64: Buffer.from('not-a-glb-file-at-all-1234').toString('base64') }] }),
+          {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }
+        )
       )
     );
 
     const res = await POST(
-      makeReq({ mode: 'text-to-3d', modelId: 'microsoft/trellis', prompt: 'Human vertebra' }, 'nvapi-secret-3d')
+      makeReq(
+        {
+          mode: 'image-to-3d',
+          modelId: 'microsoft/trellis.2',
+          imageDataUrl: samplePngDataUrl,
+          selfHostedUrl: 'https://nim.example.org',
+        },
+        'nvapi-secret-3d'
+      )
     );
     expect(res.status).toBe(502);
   });

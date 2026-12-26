@@ -1,0 +1,41 @@
+appId: org.vasculab.desktop
+productName: VASCULAB
+copyright: Copyright © 2026 VASCULAB Contributors
+directories:
+  output: release
+  buildResources: electron
+
+files:
+  - electron/**/*
+  - package.json
+  - "!**/node_modules/**"
+
+extraResources:
+  - from: desktop-dist
+    to: app-server
+    filter:
+      - "**/*"
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: electron/icon.ico
+  artifactName: VASCULAB-Setup-x64.exe
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: VASCULAB
+  uninstallDisplayName: VASCULAB
+  installerIcon: electron/icon.ico
+  uninstallerIcon: electron/icon.ico
+  installerHeaderIcon: electron/icon.ico
+  deleteAppDataOnUninstall: false
+
+asar: true
+publish: null

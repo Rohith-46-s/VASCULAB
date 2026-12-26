@@ -56,7 +56,8 @@ export function validateSelfHostedNimUrl(raw: string): { ok: true; baseUrl: stri
 export function buildNim3DRequest(
   input: Generation3DRequestInput
 ): { ok: true; request: BuiltNimRequest } | { ok: false; code: string; error: string } {
-  const capability = validateModelCapability(input.modelId, input.mode);
+  const allowSelfHosted = input.modelId === 'microsoft/trellis.2';
+  const capability = validateModelCapability(input.modelId, input.mode, { allowSelfHosted });
   if (!capability.ok) {
     return { ok: false, code: capability.code, error: capability.message };
   }

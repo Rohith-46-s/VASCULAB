@@ -1,11 +1,12 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Box,
   Download,
+  ExternalLink,
   ImagePlus,
   Loader2,
   Save,
@@ -24,7 +25,7 @@ import {
   validateStlBuffer,
 } from '@/lib/asset-validation';
 import { putAnatomyAsset, type AnatomyAssetRecord } from '@/lib/experiment-store';
-import { getModelsForTask } from '@/lib/nvidia-models';
+import { getModelById } from '@/lib/nvidia-models';
 import { useAiSettings } from '@/components/AiSettingsContext';
 import type { AnatomyModelMetadata } from '@/components/AnatomyModelViewer';
 
@@ -55,18 +56,14 @@ export default function AnatomyCreatePanel({
 }) {
   const { settings, openSettings, getApiKey } = useAiSettings();
   const [mode, setMode] = useState<CreateMode>('text-to-3d');
-  const [modelId, setModelId] = useState(settings.model3d);
   const [prompt, setPrompt] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageDataUrl, setImageDataUrl] = useState('');
   const [dragging, setDragging] = useState(false);
 
-  const [outputFormat, setOutputFormat] = useState<'glb' | 'stl'>('glb');
   const [seed, setSeed] = useState('');
-  const [ssSteps, setSsSteps] = useState(25);
-  const [slatSteps, setSlatSteps] = useState(25);
-  const [ssCfgScale, setSsCfgScale] = useState(7.5);
-  const [slatCfgScale, setSlatCfgScale] = useState(3);
+  const [ssSteps, setSsSteps] = useState(12);
+  const [slatSteps, setSlatSteps] = useState(12);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -79,25 +76,10 @@ export default function AnatomyCreatePanel({
 
   const abortRef = useRef<AbortController | null>(null);
 
-  const compatibleModels = useMemo(() => getModelsForTask(mode), [mode]);
-  const selectedModel = compatibleModels.find((m) => m.id === modelId) ?? compatibleModels[0];
-
-  useEffect(() => {
-    if (!compatibleModels.some((m) => m.id === modelId) && compatibleModels[0]) {
-      setModelId(compatibleModels[0].id);
-    }
-  }, [compatibleModels, modelId]);
-
-  useEffect(() => {
-    const allowedFormats = selectedModel?.limits?.outputFormats ?? ['glb'];
-    if (!allowedFormats.includes(outputFormat)) {
-      setOutputFormat(allowedFormats[0]);
-    }
-    if (selectedModel?.limits?.defaultSamplingSteps) {
-      setSsSteps(selectedModel.limits.defaultSamplingSteps);
-      setSlatSteps(selectedModel.limits.defaultSamplingSteps);
-    }
-  }, [selectedModel, outputFormat]);
+  const trellis = getModelById('microsoft/trellis');
+  const trellis2 = getModelById('microsoft/trellis.2');
+  const hasSelfHostedUrl = Boolean(settings.selfHosted3dUrl.trim());
+  const canGenerateSelfHosted = mode === 'image-to-3d' && hasSelfHostedUrl;
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -127,33 +109,12 @@ export default function AnatomyCreatePanel({
     setImageDataUrl('');
   }
 
-  const maxPromptChars = selectedModel?.limits?.maxPromptChars ?? 77;
-  const requiresSelfHostedUrl = selectedModel?.availability === 'self-hosted-nim';
-  const missingHostedKey = !requiresSelfHostedUrl && !settings.isConfigured;
-  const missingSelfHostedUrl = requiresSelfHostedUrl && !settings.selfHosted3dUrl.trim();
-
-  async function generate() {
-    if (!selectedModel || busy) return;
+  async function generateSelfHosted() {
+    if (!canGenerateSelfHosted || busy) return;
     setError('');
     setNotice('');
-
-    if (mode === 'text-to-3d') {
-      const trimmed = prompt.trim();
-      if (!trimmed) {
-        setError('Enter a short educational prompt or pick one of the suggestions below.');
-        return;
-      }
-      if (trimmed.length > maxPromptChars) {
-        setError(`Prompt exceeds the ${maxPromptChars}-character limit for ${selectedModel.displayName}.`);
-        return;
-      }
-    } else if (!imageDataUrl) {
+    if (!imageDataUrl) {
       setError('Select a PNG, JPEG, or WebP reference image first.');
-      return;
-    }
-
-    if (missingSelfHostedUrl) {
-      setError(`Configure the self-hosted NIM endpoint URL for ${selectedModel.displayName} in AI Settings.`);
       return;
     }
 
@@ -172,33 +133,22 @@ export default function AnatomyCreatePanel({
         throw new Error('Seed must be a non-negative whole number.');
       }
 
-      const optionsPayload: Record<string, unknown> = {
-        outputFormat,
-        ssSamplingSteps: ssSteps,
-        slatSamplingSteps: slatSteps,
-      };
-      if (parsedSeed !== undefined) optionsPayload.seed = parsedSeed;
-      if (selectedModel.id === 'microsoft/trellis') {
-        optionsPayload.ssCfgScale = ssCfgScale;
-        optionsPayload.slatCfgScale = slatCfgScale;
-      }
-
-      const payload: Record<string, unknown> = {
-        modelId: selectedModel.id,
-        mode,
-        options: optionsPayload,
-      };
-      if (mode === 'text-to-3d') payload.prompt = prompt.trim();
-      else payload.imageDataUrl = imageDataUrl;
-      if (requiresSelfHostedUrl) {
-        payload.selfHostedUrl = settings.selfHosted3dUrl.trim();
-      }
-
       const response = await fetch('/api/nim/generate-3d', {
         method: 'POST',
         headers,
         signal: controller.signal,
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          modelId: 'microsoft/trellis.2',
+          mode: 'image-to-3d',
+          imageDataUrl,
+          selfHostedUrl: settings.selfHosted3dUrl.trim(),
+          options: {
+            outputFormat: 'glb',
+            ssSamplingSteps: ssSteps,
+            slatSamplingSteps: slatSteps,
+            ...(parsedSeed !== undefined ? { seed: parsedSeed } : {}),
+          },
+        }),
       });
       const data = (await response.json()) as {
         ok?: boolean;
@@ -218,36 +168,32 @@ export default function AnatomyCreatePanel({
       const buffer = base64ToArrayBuffer(data.base64);
       const format = data.format === 'stl' ? 'stl' : 'glb';
       const check = format === 'glb' ? validateGlbBuffer(buffer) : validateStlBuffer(buffer);
-      if (!check.ok) {
-        throw new Error(check.error);
-      }
+      if (!check.ok) throw new Error(check.error);
 
-      const mime = format === 'glb' ? 'model/gltf-binary' : 'model/stl';
-      const slug = (mode === 'text-to-3d' ? prompt.trim() : imageFile?.name || 'anatomy-model')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '')
-        .slice(0, 42) || 'anatomy-model';
-      const file = new File([buffer], `${slug}.${format}`, { type: mime });
-      const createdAt = new Date().toISOString();
+      const slug =
+        (imageFile?.name || 'anatomy-model')
+          .toLowerCase()
+          .replace(/\.[^.]+$/, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 42) || 'anatomy-model';
+      const file = new File([buffer], `${slug}.${format}`, {
+        type: format === 'glb' ? 'model/gltf-binary' : 'model/stl',
+      });
 
       setGenerated({
         data: buffer,
         file,
         format,
         byteLength: buffer.byteLength,
-        modelId: data.modelId || selectedModel.id,
-        modelName: data.modelName || selectedModel.displayName,
-        mode,
-        prompt: mode === 'text-to-3d' ? prompt.trim() : null,
+        modelId: data.modelId || 'microsoft/trellis.2',
+        modelName: data.modelName || 'Microsoft TRELLIS.2',
+        mode: 'image-to-3d',
+        prompt: null,
         disclaimer: data.disclaimer || AI_ANATOMY_DISCLAIMER,
-        createdAt,
+        createdAt: new Date().toISOString(),
       });
-      setAssetName(
-        mode === 'text-to-3d'
-          ? prompt.trim().slice(0, 64)
-          : (imageFile?.name || 'Reference image model').replace(/\.[^.]+$/, '').slice(0, 64)
-      );
+      setAssetName(slug);
       setAssetNotes('');
       setNotice(`Validated ${format.toUpperCase()} asset received (${formatBytes(buffer.byteLength)}).`);
     } catch (err) {
@@ -306,7 +252,7 @@ export default function AnatomyCreatePanel({
       };
       await putAnatomyAsset(record);
       onAssetSaved(record);
-      setNotice('Saved to your local Anatomy Lab asset library.');
+      setNotice('Saved to My anatomy models in this browser.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save asset to local IndexedDB.');
     } finally {
@@ -315,14 +261,14 @@ export default function AnatomyCreatePanel({
   }
 
   return (
-    <section className="card anatomy-create-card">
+    <section className="card anatomy-create-card" id="create-3d-model">
       <div className="cardhead">
         <div>
           <div className="cardtitle">
-            <Sparkles size={15} aria-hidden="true" /> Create 3D Educational Model
+            <Sparkles size={15} aria-hidden="true" /> Create a 3D model
           </div>
           <div className="sub tiny">
-            Generate GLB or STL assets via NVIDIA NIM directly inside Anatomy Lab.
+            Generate educational 3D anatomy models with NVIDIA NIM when a free hosted or self-hosted endpoint is available.
           </div>
         </div>
         <button type="button" className="button secondary compact" onClick={openSettings}>
@@ -357,58 +303,33 @@ export default function AnatomyCreatePanel({
         </button>
       </div>
 
-      {(missingHostedKey || missingSelfHostedUrl) && (
-        <div className="disclaimer-banner info">
-          <AlertTriangle size={15} aria-hidden="true" />
-          <div>
-            {missingSelfHostedUrl ? (
-              <>
-                <strong>Self-hosted NIM URL required:</strong> {selectedModel?.displayName} runs on a self-hosted
-                GPU container. Enter its endpoint URL in AI Settings.
-              </>
-            ) : (
-              <>
-                <strong>NVIDIA NIM key not configured:</strong> Add your own API key in AI Settings to generate 3D
-                models. If a server environment key is already configured, generation will still work.
-              </>
-            )}
+      <div className="disclaimer-banner warn" role="note">
+        <AlertTriangle size={16} aria-hidden="true" />
+        <div style={{ flex: 1, minWidth: 220 }}>
+          <strong>No free NVIDIA-hosted 3D generation endpoint is currently available.</strong>
+          <div className="sub tiny" style={{ color: 'inherit', marginTop: 3 }}>
+            {trellis?.unavailableReason}{' '}
+            {hasSelfHostedUrl
+              ? 'Your configured self-hosted Microsoft TRELLIS.2 URL can be used in the Image-to-3D tab.'
+              : 'To generate models today, configure your own self-hosted Microsoft TRELLIS.2 GPU container in AI Settings, or use the optional GLB import below.'}
           </div>
-          <button type="button" className="button secondary compact" onClick={openSettings}>
-            Open AI Settings
-          </button>
         </div>
-      )}
-
-      <div className="create-form-grid">
-        <label className="expfield">
-          Compatible 3D model
-          <select value={selectedModel?.id ?? ''} onChange={(event) => setModelId(event.target.value)}>
-            {compatibleModels.map((model) => (
-              <option key={model.id} value={model.id}>
-                {model.displayName} · {model.availabilityLabel}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="create-model-meta">
-          <span
-            className={`availability-badge ${
-              selectedModel?.availability === 'hosted-api' ? 'hosted' : 'self-hosted'
-            }`}
-          >
-            {selectedModel?.availabilityLabel ?? 'Unavailable'}
-          </span>
-          <span className="sub tiny">{selectedModel?.description}</span>
-        </div>
+        <a
+          href={trellis?.catalogUrl || 'https://build.nvidia.com/microsoft/trellis'}
+          target="_blank"
+          rel="noreferrer"
+          className="button secondary compact"
+        >
+          Verify on NVIDIA Build <ExternalLink size={12} aria-hidden="true" />
+        </a>
       </div>
 
       {mode === 'text-to-3d' ? (
-        <div className="expfield">
+        <div className="expfield" style={{ marginTop: 0 }}>
           <div className="prompt-label-row">
-            <label htmlFor="anatomy-3d-prompt">Educational model prompt</label>
-            <span className={`mono-meta ${prompt.length > maxPromptChars ? 'over-limit' : ''}`}>
-              {prompt.length} / {maxPromptChars}
+            <label htmlFor="anatomy-3d-prompt">Draft educational prompt (saved for when a free 3D endpoint becomes available)</label>
+            <span className={`mono-meta ${prompt.length > 77 ? 'over-limit' : ''}`}>
+              {prompt.length} / 77
             </span>
           </div>
           <textarea
@@ -416,7 +337,7 @@ export default function AnatomyCreatePanel({
             rows={2}
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
-            placeholder="Describe an educational anatomical or cellular structure…"
+            placeholder="Describe an educational anatomical structure (max 77 characters for TRELLIS)…"
           />
           <div className="prompt-chips">
             {EDUCATION_3D_PROMPTS.map((suggestion) => (
@@ -424,15 +345,23 @@ export default function AnatomyCreatePanel({
                 type="button"
                 className="tag"
                 key={suggestion}
-                onClick={() => setPrompt(suggestion.slice(0, maxPromptChars))}
+                onClick={() => setPrompt(suggestion.slice(0, 77))}
               >
                 {suggestion}
               </button>
             ))}
           </div>
+          <div className="labactions">
+            <button type="button" className="button" disabled>
+              <Sparkles size={14} aria-hidden="true" /> Generate unavailable (no free 3D endpoint)
+            </button>
+            <span className="sub tiny">
+              Text-to-3D is disabled rather than sending requests to an unavailable endpoint.
+            </span>
+          </div>
         </div>
       ) : (
-        <div className="expfield">
+        <div className="expfield" style={{ marginTop: 0 }}>
           <span>Reference image (PNG, JPEG, or WebP · max 10 MB)</span>
           {!imageDataUrl ? (
             <div
@@ -449,8 +378,8 @@ export default function AnatomyCreatePanel({
               }}
             >
               <ImagePlus size={22} aria-hidden="true" />
-              <strong>Drop a reference image or browse</strong>
-              <small>Only this selected image is sent to NVIDIA NIM. CT volumes and masks are never uploaded.</small>
+              <strong>Select a reference image for Image-to-3D</strong>
+              <small>Only this chosen image would be sent to your self-hosted NIM. CT volumes and masks are never uploaded.</small>
               <label className="button secondary upload-btn" style={{ marginTop: 12 }}>
                 Select reference image
                 <input
@@ -479,108 +408,84 @@ export default function AnatomyCreatePanel({
               </div>
             </div>
           )}
+
+          {hasSelfHostedUrl && (
+            <details className="create-advanced">
+              <summary>Self-hosted TRELLIS.2 options</summary>
+              <div className="scenario-grid">
+                <label className="expfield">
+                  Seed (optional)
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder="Random"
+                    value={seed}
+                    onChange={(event) => setSeed(event.target.value)}
+                  />
+                </label>
+                <label className="expfield">
+                  Structure sampling steps ({ssSteps})
+                  <input
+                    type="range"
+                    min="4"
+                    max="50"
+                    step="1"
+                    value={ssSteps}
+                    onChange={(event) => setSsSteps(Number(event.target.value))}
+                  />
+                </label>
+                <label className="expfield">
+                  Latent sampling steps ({slatSteps})
+                  <input
+                    type="range"
+                    min="4"
+                    max="50"
+                    step="1"
+                    value={slatSteps}
+                    onChange={(event) => setSlatSteps(Number(event.target.value))}
+                  />
+                </label>
+              </div>
+            </details>
+          )}
+
+          <div className="labactions">
+            {busy ? (
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => abortRef.current?.abort()}
+              >
+                <X size={14} aria-hidden="true" /> Cancel generation
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button"
+                disabled={!canGenerateSelfHosted}
+                onClick={() => void generateSelfHosted()}
+              >
+                <Sparkles size={14} aria-hidden="true" />
+                {canGenerateSelfHosted
+                  ? `Generate via self-hosted ${trellis2?.displayName || 'TRELLIS.2'}`
+                  : 'Generate unavailable (configure self-hosted NIM)'}
+              </button>
+            )}
+            {!hasSelfHostedUrl && (
+              <button type="button" className="button secondary compact" onClick={openSettings}>
+                Configure self-hosted URL
+              </button>
+            )}
+            {busy && (
+              <span className="busy-inline" role="status">
+                <Loader2 size={14} className="spin" aria-hidden="true" />
+                Waiting for self-hosted NIM response…
+              </span>
+            )}
+          </div>
         </div>
       )}
-
-      <details className="create-advanced">
-        <summary>Supported generation options</summary>
-        <div className="scenario-grid">
-          <label className="expfield">
-            Output format
-            <select
-              value={outputFormat}
-              onChange={(event) => setOutputFormat(event.target.value as 'glb' | 'stl')}
-            >
-              {(selectedModel?.limits?.outputFormats ?? ['glb']).map((fmt) => (
-                <option key={fmt} value={fmt}>
-                  {fmt.toUpperCase()}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="expfield">
-            Seed (optional)
-            <input
-              type="number"
-              min="0"
-              step="1"
-              placeholder="Random"
-              value={seed}
-              onChange={(event) => setSeed(event.target.value)}
-            />
-          </label>
-          <label className="expfield">
-            Structure sampling steps ({ssSteps})
-            <input
-              type="range"
-              min="5"
-              max="50"
-              step="1"
-              value={ssSteps}
-              onChange={(event) => setSsSteps(Number(event.target.value))}
-            />
-          </label>
-          <label className="expfield">
-            Latent sampling steps ({slatSteps})
-            <input
-              type="range"
-              min="5"
-              max="50"
-              step="1"
-              value={slatSteps}
-              onChange={(event) => setSlatSteps(Number(event.target.value))}
-            />
-          </label>
-          {selectedModel?.id === 'microsoft/trellis' && (
-            <>
-              <label className="expfield">
-                Structure CFG scale ({ssCfgScale.toFixed(1)})
-                <input
-                  type="range"
-                  min="1"
-                  max="12"
-                  step="0.5"
-                  value={ssCfgScale}
-                  onChange={(event) => setSsCfgScale(Number(event.target.value))}
-                />
-              </label>
-              <label className="expfield">
-                Latent CFG scale ({slatCfgScale.toFixed(1)})
-                <input
-                  type="range"
-                  min="1"
-                  max="10"
-                  step="0.5"
-                  value={slatCfgScale}
-                  onChange={(event) => setSlatCfgScale(Number(event.target.value))}
-                />
-              </label>
-            </>
-          )}
-        </div>
-      </details>
-
-      <div className="labactions">
-        {busy ? (
-          <button
-            type="button"
-            className="button secondary"
-            onClick={() => abortRef.current?.abort()}
-          >
-            <X size={14} aria-hidden="true" /> Cancel generation
-          </button>
-        ) : (
-          <button type="button" className="button" onClick={() => void generate()}>
-            <Sparkles size={14} aria-hidden="true" /> Generate 3D model
-          </button>
-        )}
-        {busy && (
-          <span className="busy-inline" role="status">
-            <Loader2 size={14} className="spin" aria-hidden="true" />
-            Waiting for NVIDIA NIM response (no progress percentage reported by API)…
-          </span>
-        )}
-      </div>
 
       {error && (
         <div className="validation bad" role="alert">
@@ -616,29 +521,20 @@ export default function AnatomyCreatePanel({
               <b>
                 {metadata
                   ? `${metadata.meshCount} mesh · ${metadata.triangleCount.toLocaleString()} tris`
-                  : generated.format === 'stl'
-                    ? 'STL download only'
-                    : 'Reading…'}
+                  : 'Reading…'}
               </b>
             </div>
           </div>
 
-          {generated.format === 'glb' ? (
-            <div style={{ marginTop: 12 }}>
-              <AnatomyModelViewer file={generated.file} onMetadata={setMetadata} />
-              {metadata && (
-                <p className="sub tiny" style={{ marginTop: 8 }}>
-                  Vertices: {metadata.vertexCount.toLocaleString()} · Bounds:{' '}
-                  {metadata.bounds.map((v) => v.toFixed(2)).join(' × ')} model units
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="response">
-              STL binary/ASCII structure verified. The interactive viewer renders GLB files; download this STL or
-              save it to your local library for use in external CAD/3D printing tools.
-            </div>
-          )}
+          <div style={{ marginTop: 12 }}>
+            <AnatomyModelViewer file={generated.file} onMetadata={setMetadata} />
+            {metadata && (
+              <p className="sub tiny" style={{ marginTop: 8 }}>
+                Vertices: {metadata.vertexCount.toLocaleString()} · Bounds:{' '}
+                {metadata.bounds.map((v) => v.toFixed(2)).join(' × ')} model units
+              </p>
+            )}
+          </div>
 
           <div className="create-save-grid">
             <label className="expfield">
@@ -663,7 +559,7 @@ export default function AnatomyCreatePanel({
 
           <div className="labactions">
             <button type="button" className="button" disabled={saving} onClick={() => void saveToLibrary()}>
-              <Save size={14} aria-hidden="true" /> {saving ? 'Saving…' : 'Save to local library'}
+              <Save size={14} aria-hidden="true" /> {saving ? 'Saving…' : 'Save to My anatomy models'}
             </button>
             <button type="button" className="button secondary" onClick={downloadGenerated}>
               <Download size={14} aria-hidden="true" /> Download {generated.format.toUpperCase()}
@@ -673,8 +569,8 @@ export default function AnatomyCreatePanel({
       )}
 
       <p className="disclaimer">
-        Privacy: Only the prompt text or explicitly selected reference image is sent to NVIDIA NIM for 3D
-        generation. Local CT volumes, segmentation masks, and saved medical files are never transmitted.
+        Privacy: Local CT volumes, segmentation masks, and saved medical files are never sent to NVIDIA. Only an
+        explicitly chosen prompt or reference image would be sent when a supported endpoint is configured.
       </p>
     </section>
   );

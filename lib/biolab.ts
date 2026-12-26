@@ -1,12 +1,18 @@
+import { CATALOG_DRUGS } from './pharmacology';
+
 export type DrugEntry = { name: string; cid: number; className: string; formula: string; molecularWeight: number; target: string; mechanism: string; category: string; source: string };
 
-export const DRUGS: DrugEntry[] = [
-  { name: 'Aspirin', cid: 2244, className: 'Salicylate / NSAID', formula: 'C₉H₈O₄', molecularWeight: 180.16, target: 'Cyclooxygenase enzymes (COX-1 and COX-2)', mechanism: 'Acetylates cyclooxygenase enzymes, reducing prostanoid synthesis. Platelet effects are a distinct consequence of this mechanism.', category: 'Analgesic and antiplatelet pharmacology example', source: 'https://pubchem.ncbi.nlm.nih.gov/compound/2244' },
-  { name: 'Ibuprofen', cid: 3672, className: 'Propionic-acid NSAID', formula: 'C₁₃H₁₈O₂', molecularWeight: 206.28, target: 'Cyclooxygenase enzymes', mechanism: 'Reversibly inhibits COX activity and lowers prostaglandin synthesis in the simplified mechanism overview.', category: 'Inflammation and prostanoid signaling example', source: 'https://pubchem.ncbi.nlm.nih.gov/compound/3672' },
-  { name: 'Metformin', cid: 4091, className: 'Biguanide', formula: 'C₄H₁₁N₅', molecularWeight: 129.16, target: 'Multiple metabolic pathways; no single simple target', mechanism: 'Lowers hepatic glucose production and changes peripheral glucose handling. Proposed molecular mechanisms are multiple and remain an active research topic.', category: 'Glucose metabolism example', source: 'https://pubchem.ncbi.nlm.nih.gov/compound/4091' },
-  { name: 'Atorvastatin', cid: 60823, className: 'Statin', formula: 'C₃₃H₃₅FN₂O₅', molecularWeight: 558.64, target: 'HMG-CoA reductase', mechanism: 'Competitively inhibits HMG-CoA reductase, a rate-limiting enzyme in cholesterol biosynthesis.', category: 'Cholesterol biosynthesis example', source: 'https://pubchem.ncbi.nlm.nih.gov/compound/60823' },
-  { name: 'Salbutamol (albuterol)', cid: 2083, className: 'Short-acting β₂-adrenergic agonist', formula: 'C₁₃H₂₁NO₃', molecularWeight: 239.31, target: 'β₂-adrenergic receptor', mechanism: 'Agonism of β₂-adrenergic receptors can relax airway smooth muscle; this is a teaching summary, not treatment guidance.', category: 'Receptor signaling example', source: 'https://pubchem.ncbi.nlm.nih.gov/compound/2083' },
-];
+export const DRUGS: DrugEntry[] = CATALOG_DRUGS.map((drug) => ({
+  name: drug.name,
+  cid: drug.cid,
+  className: drug.className,
+  formula: drug.formula,
+  molecularWeight: drug.molecularWeight,
+  target: drug.target,
+  mechanism: drug.mechanism,
+  category: drug.category,
+  source: drug.source,
+}));
 
 export function oneCompartmentConcentration(input: { doseMg: number; volumeL: number; halfLifeHours: number; timeHours: number }): number {
   const { doseMg, volumeL, halfLifeHours, timeHours } = input;

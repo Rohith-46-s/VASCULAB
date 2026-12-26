@@ -1,56 +1,102 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MODEL_SELECTIONS,
+  getFreeHostedModels,
   getModelById,
   getModelsForTask,
+  getSelfHostedModels,
+  getUnavailableModels,
+  isFreeHostedModel,
   maskApiKey,
   NVIDIA_MODEL_REGISTRY,
   validateModelCapability,
 } from './nvidia-models';
 
-describe('NVIDIA NIM model registry', () => {
-  it('registers only NVIDIA NIM models with explicit availability classifications', () => {
+describe('NVIDIA NIM model registry (free-hosted-only policy)', () => {
+  it('registers only NVIDIA NIM models with explicit availability and verification metadata', () => {
     expect(NVIDIA_MODEL_REGISTRY.length).toBeGreaterThanOrEqual(6);
     for (const model of NVIDIA_MODEL_REGISTRY) {
       expect(model.provider).toBe('nvidia-nim');
-      expect(['hosted-api', 'self-hosted-nim', 'unavailable']).toContain(model.availability);
+      expect(['free-hosted', 'self-hosted-nim', 'unavailable']).toContain(model.availability);
+      expect(['verified-listed', 'not-available', 'deprecated']).toContain(model.freeEndpointStatus);
       expect(model.availabilityLabel.length).toBeGreaterThan(0);
+      expect(model.lastVerified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
 
-  it('separates capabilities accurately and rejects unsupported tasks', () => {
+  it('exposes only verified free hosted LLM models as selectable default options', () => {
+    const freeModels = getFreeHostedModels();
+    expect(freeModels.map((m) => m.id)).toEqual([
+      'nvidia/nemotron-3.5-bolt-e4b',
+      'thinkingmachines/inkling-2-mini',
+    ]);
+    expect(isFreeHostedModel('nvidia/nemotron-3.5-bolt-e4b')).toBe(true);
+    expect(isFreeHostedModel('thinkingmachines/inkling-2-mini')).toBe(true);
+    expect(isFreeHostedModel('microsoft/trellis')).toBe(false);
+    expect(isFreeHostedModel('microsoft/trellis.2')).toBe(false);
+    expect(isFreeHostedModel('black-forest-labs/flux.1-dev')).toBe(false);
+    expect(isFreeHostedModel('stabilityai/stable-diffusion-xl')).toBe(false);
+
+    expect(DEFAULT_MODEL_SELECTIONS.imageModel).toBe('');
+    expect(DEFAULT_MODEL_SELECTIONS.model3d).toBe('');
+    expect(getFreeHostedModels('image-generation')).toHaveLength(0);
+    expect(getFreeHostedModels('text-to-3d')).toHaveLength(0);
+    expect(getFreeHostedModels('image-to-3d')).toHaveLength(0);
+  });
+
+  it('marks TRELLIS, FLUX.1 [dev], and SDXL unavailable with reasons and rejects them', () => {
+    const unavailableIds = getUnavailableModels().map((m) => m.id);
+    expect(unavailableIds).toContain('microsoft/trellis');
+    expect(unavailableIds).toContain('black-forest-labs/flux.1-dev');
+    expect(unavailableIds).toContain('stabilityai/stable-diffusion-xl');
+
+    expect(getModelById('microsoft/trellis')?.unavailableReason).toMatch(/Free Endpoint: Not available/i);
+    expect(getModelById('black-forest-labs/flux.1-dev')?.unavailableReason).toMatch(/410/);
+    expect(getModelById('stabilityai/stable-diffusion-xl')?.unavailableReason).toMatch(/Deprecated/i);
+
+    expect(validateModelCapability('microsoft/trellis', 'text-to-3d')).toMatchObject({
+      ok: false,
+      code: 'model_unavailable',
+    });
+    expect(validateModelCapability('microsoft/trellis', 'image-to-3d')).toMatchObject({
+      ok: false,
+      code: 'model_unavailable',
+    });
+    expect(validateModelCapability('black-forest-labs/flux.1-dev', 'image-generation')).toMatchObject({
+      ok: false,
+      code: 'model_unavailable',
+    });
+    expect(validateModelCapability('stabilityai/stable-diffusion-xl', 'image-generation')).toMatchObject({
+      ok: false,
+      code: 'model_unavailable',
+    });
+  });
+
+  it('separates self-hosted TRELLIS.2 and requires allowSelfHosted opt-in', () => {
+    const selfHosted = getSelfHostedModels();
+    expect(selfHosted.map((m) => m.id)).toEqual(['microsoft/trellis.2']);
+    expect(getModelById('microsoft/trellis.2')?.availabilityLabel).toMatch(/self-hosted/i);
+
+    expect(validateModelCapability('microsoft/trellis.2', 'image-to-3d')).toMatchObject({
+      ok: false,
+      code: 'model_unavailable',
+    });
+    expect(validateModelCapability('microsoft/trellis.2', 'image-to-3d', { allowSelfHosted: true }).ok).toBe(true);
+    expect(
+      validateModelCapability('microsoft/trellis.2', 'text-to-3d', { allowSelfHosted: true })
+    ).toMatchObject({
+      ok: false,
+      code: 'unsupported_capability',
+    });
+  });
+
+  it('validates tutor capabilities and rejects unknown models', () => {
     expect(validateModelCapability(DEFAULT_MODEL_SELECTIONS.tutorModel, 'tutor').ok).toBe(true);
     expect(validateModelCapability(DEFAULT_MODEL_SELECTIONS.tutorModel, 'text-to-3d')).toMatchObject({
       ok: false,
       code: 'unsupported_capability',
     });
-    expect(validateModelCapability('black-forest-labs/flux.1-dev', 'image-generation').ok).toBe(true);
-    expect(validateModelCapability('black-forest-labs/flux.1-dev', 'text-to-3d')).toMatchObject({
-      ok: false,
-      code: 'unsupported_capability',
-    });
-    expect(validateModelCapability('microsoft/trellis', 'text-to-3d').ok).toBe(true);
-    expect(validateModelCapability('microsoft/trellis', 'image-to-3d').ok).toBe(true);
-    expect(validateModelCapability('microsoft/trellis.2', 'text-to-3d')).toMatchObject({
-      ok: false,
-      code: 'unsupported_capability',
-    });
-    expect(validateModelCapability('microsoft/trellis.2', 'image-to-3d').ok).toBe(true);
-  });
-
-  it('marks microsoft/trellis.2 as requiring a self-hosted NIM container', () => {
-    const model = getModelById('microsoft/trellis.2');
-    expect(model?.availability).toBe('self-hosted-nim');
-    expect(model?.availabilityLabel).toMatch(/self-hosted/i);
-  });
-
-  it('returns filtered models per task and rejects unknown model IDs', () => {
-    const text3d = getModelsForTask('text-to-3d').map((m) => m.id);
-    const image3d = getModelsForTask('image-to-3d').map((m) => m.id);
-    expect(text3d).toContain('microsoft/trellis');
-    expect(text3d).not.toContain('microsoft/trellis.2');
-    expect(image3d).toContain('microsoft/trellis');
-    expect(image3d).toContain('microsoft/trellis.2');
+    expect(getModelsForTask('tutor').map((m) => m.id)).toContain('nvidia/nemotron-3.5-bolt-e4b');
     expect(validateModelCapability('unknown/model', 'chat')).toMatchObject({
       ok: false,
       code: 'unknown_model',

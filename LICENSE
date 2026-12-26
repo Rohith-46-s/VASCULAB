@@ -1,0 +1,19 @@
+# VASCULAB Licensing Notice
+
+## Application Source Code
+
+The imported VASCULAB repository did not include a top-level software `LICENSE` file. **No copyright holder or software license is retroactively assumed or assigned here.** Project maintainers should add their chosen open-source software license (such as MIT or Apache-2.0) to cover the application source code before public release.
+
+## Third-Party Bundled 3D Anatomy Assets (`public/anatomy/`)
+
+The 19 bundled 3D anatomical GLB models located under `public/anatomy/` are **third-party educational assets** and are **NOT** covered by any separate application source code license. Each asset is distributed under the terms of the **Creative Commons Attribution 4.0 International (CC BY 4.0)** license:
+
+- License text: <https://creativecommons.org/licenses/by/4.0/>
+- Complete asset list, creator credits, source URLs, modifications, and attribution statements: see [`public/anatomy/ATTRIBUTION.md`](public/anatomy/ATTRIBUTION.md), [`public/anatomy/manifest.json`](public/anatomy/manifest.json), and [`docs/ANATOMY_ASSETS.md`](docs/ANATOMY_ASSETS.md).
+
+Summary of third-party attributions:
+
+1. **Human Reference Atlas (HRA) 3D Reference Object Library** (8 models), HuBMAP Consortium / National Institutes of Health (Grant OT2OD026671), derived from the NLM Visible Human Project — CC BY 4.0.
+2. **TotalSegmentator dataset v2.0.1** (11 models), Jakob Wasserthal et al., Department of Research and Analysis, University Hospital Basel (`doi:10.5281/zenodo.10047292`); 3D GLB mesh reconstruction and packaging by **CodePawl** (`codepawl/ct-anatomy-glb`) — CC BY 4.0.
+
+All bundled models are intended for educational and research visualization only. None are certified for clinical diagnosis or treatment planning.

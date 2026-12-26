@@ -3675,6 +3675,858 @@ button.tag.active-filter {
   }
 }
 
+.nim-status-btn.failed {
+  background: var(--bad-bg);
+  border-color: var(--bad-border);
+  color: var(--bad-ink);
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--r-xs);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-pill.ok {
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  color: var(--ok-ink);
+}
+
+.status-pill.warn {
+  background: var(--warn-bg);
+  border: 1px solid #e0cba6;
+  color: var(--warn-ink);
+}
+
+.status-pill.bad {
+  background: var(--bad-bg);
+  border: 1px solid var(--bad-border);
+  color: var(--bad-ink);
+}
+
+.status-pill.neutral {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-secondary);
+}
+
+.model-card-grid.two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.model-card.unavailable {
+  opacity: 0.9;
+  background: var(--surface);
+  border-style: dashed;
+}
+
+.availability-badge.unavailable-badge {
+  background: var(--bad-bg);
+  border: 1px solid var(--bad-border);
+  color: var(--bad-ink);
+}
+
+@media (max-width: 900px) {
+  .model-card-grid.two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Built-in Anatomy Library (Offline CC BY 4.0 Curated Collection)
+   ========================================================================== */
+
+.builtin-anatomy-section {
+  display: grid;
+  gap: 14px;
+}
+
+.tag.ok-pill {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-ink);
+  font-weight: 600;
+}
+
+.builtin-toolbar {
+  display: grid;
+  gap: 10px;
+}
+
+.builtin-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 8px;
+}
+
+.builtin-model-card {
+  text-align: left;
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+
+.builtin-model-card:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-subtle);
+}
+
+.builtin-model-card.selected {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+
+.builtin-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.builtin-system-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-hover);
+}
+
+.builtin-model-card strong {
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.builtin-card-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.builtin-viewer-panel {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.builtin-viewer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.builtin-viewer-head h3 {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  margin: 2px 0 4px;
+}
+
+.builtin-viewer-head .sub {
+  max-width: 72ch;
+}
+
+.view-mode-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.builtin-meta-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.builtin-meta-strip > div {
+  padding: 9px 11px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  min-width: 0;
+}
+
+.builtin-meta-strip span {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.builtin-meta-strip b {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.builtin-attribution-box {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 13px 15px;
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.builtin-attribution-box p {
+  margin: 0;
+}
+
+.builtin-attribution-box a {
+  color: var(--accent);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+@media (max-width: 900px) {
+  .builtin-meta-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* ==========================================================================
+   Upgraded Pharmacology & Molecular Biology BioLab Panels
+   ========================================================================== */
+
+.biolab-panel-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.biolab-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.biolab-subtab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 7px 12px;
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+
+.biolab-subtab:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.biolab-subtab.active {
+  background: var(--surface);
+  color: var(--accent-hover);
+  border-color: var(--accent-border);
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+
+.biolab-filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.8fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pharma-catalog-layout {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.72fr) minmax(0, 1.45fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.pharma-drug-list {
+  display: grid;
+  gap: 6px;
+  max-height: 680px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.pharma-drug-item {
+  text-align: left;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+.pharma-drug-item:hover {
+  background: var(--surface-subtle);
+  border-color: var(--line-strong);
+}
+
+.pharma-drug-item.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.pharma-drug-cat {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-hover);
+}
+
+.pharma-drug-item strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pharma-drug-item small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pharma-detail {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.pharma-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pharma-detail-head h3 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  margin: 2px 0;
+  letter-spacing: -0.02em;
+}
+
+.pharma-qual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pharma-qual-grid > div {
+  padding: 11px 13px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.pharma-qual-grid strong {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.pharma-qual-grid p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.pharma-ref-pk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  padding: 9px 12px;
+  background: var(--warn-bg);
+  border: 1px solid #e0cba6;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  color: var(--warn-ink);
+}
+
+.smiles-box {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.smiles-box span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.smiles-box code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.pharma-viewer-wrap {
+  display: grid;
+  gap: 6px;
+}
+
+.mode-toggle-row,
+.labactions.compact-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 0;
+}
+
+.biolab-stats-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.biolab-exp-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 15px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.biolab-exp-banner p {
+  margin: 3px 0 0;
+}
+
+.tiny-muted {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.biolab-exp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 12px;
+}
+
+.biolab-exp-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 15px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.biolab-exp-card h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.biolab-exp-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.biolab-formula {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 6px 8px;
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent-hover);
+}
+
+.biolab-q-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: var(--muted);
+  display: grid;
+  gap: 3px;
+}
+
+.biolab-quiz-list {
+  display: grid;
+  gap: 12px;
+}
+
+.biolab-quiz-card {
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-subtle);
+  display: grid;
+  gap: 10px;
+}
+
+.biolab-quiz-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.biolab-quiz-card h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.biolab-quiz-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.biolab-quiz-opt {
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--ink);
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+.biolab-quiz-opt:hover {
+  border-color: var(--accent-border);
+  background: var(--surface-hover);
+}
+
+.biolab-quiz-opt.correct {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-ink);
+  font-weight: 600;
+}
+
+.biolab-quiz-opt.wrong {
+  background: var(--bad-bg);
+  border-color: var(--bad-border);
+  color: var(--bad-ink);
+}
+
+.biolab-quiz-exp {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+.scenario-grid.two-wide {
+  grid-template-columns: minmax(200px, 0.5fr) minmax(0, 1.5fr);
+}
+
+.biolab-fasta-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+
+.frame-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.frame-card {
+  text-align: left;
+  display: grid;
+  gap: 5px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-subtle);
+  min-width: 0;
+}
+
+.frame-card.selected {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.frame-card-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.frame-card-top span {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.frame-card code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.frame-card small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.biolab-split-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.biolab-split-2 h4,
+.codon-ref-table h4 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aa-bar-list {
+  display: grid;
+  gap: 6px;
+}
+
+.aa-bar-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 68px;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.aa-bar-track {
+  height: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.aa-bar-track i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.codon-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.codon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  font-size: 12px;
+}
+
+.codon-chip code {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.codon-chip small {
+  color: var(--muted);
+}
+
+.codon-ref-table {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.codon-ref-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 5px;
+}
+
+.codon-ref-cell {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--surface-subtle);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.codon-ref-cell.start {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-ink);
+}
+
+.codon-ref-cell.stop {
+  background: var(--bad-bg);
+  border-color: var(--bad-border);
+  color: var(--bad-ink);
+}
+
+.gel-sample-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.expr-bars {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.expr-bar-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 56px;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.expr-bar-axis {
+  position: relative;
+  height: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+}
+
+.expr-bar-axis::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.expr-bar-fill {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  border-radius: 2px;
+}
+
+.expr-bar-fill.up {
+  background: var(--accent);
+}
+
+.expr-bar-fill.down {
+  background: #b55a34;
+}
+
+@media (max-width: 960px) {
+  .pharma-catalog-layout,
+  .biolab-filter-bar,
+  .pharma-qual-grid,
+  .biolab-split-2,
+  .frame-grid,
+  .scenario-grid.two-wide,
+  .gel-sample-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .biolab-stats-4,
+  .biolab-quiz-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .biolab-stats-4,
+  .biolab-quiz-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .expr-bar-row {
+    grid-template-columns: 120px minmax(0, 1fr) 48px;
+  }
+}
+
 /* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   html {

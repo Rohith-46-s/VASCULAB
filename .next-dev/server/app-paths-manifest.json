@@ -1,5 +1,3 @@
 {
-  "/api/nim/generate-3d/route": "app/api/nim/generate-3d/route.js",
-  "/api/nim/test/route": "app/api/nim/test/route.js",
   "/page": "app/page.js"
 }

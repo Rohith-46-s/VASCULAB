@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { retrieveLearningSources, type LearningSource } from '@/lib/learning-knowledge';
 import { TUTOR_MODELS } from '@/lib/tutor-models';
-import { providerError } from '@/lib/nvidia-errors';
+import { extractSafeProviderDetail, NIM_TIMEOUTS, providerError } from '@/lib/nvidia-errors';
 
 export const runtime = 'nodejs';
 const scenario = z.object({ radiusM: z.number().positive(), lengthM: z.number().positive(), viscosityPaS: z.number().positive(), pressureDifferencePa: z.number().nonnegative() }).strict();
@@ -59,18 +59,18 @@ export async function POST(req: Request) {
   const controller = new AbortController();
   const onAbort = () => controller.abort();
   if (req.signal.aborted) controller.abort(); else req.signal.addEventListener('abort', onAbort, { once: true });
-  const timer = setTimeout(() => controller.abort(), 30000);
+  const timer = setTimeout(() => controller.abort(), NIM_TIMEOUTS.chatMs);
   try {
     const messages = [{ role: 'system', content: system }, ...input.conversation.slice(-10), { role: 'user', content: `${input.intent === 'quiz' ? 'Create a short knowledge check. ' : input.intent === 'hint' ? 'Give a hint without revealing the full answer. ' : input.intent === 'check-answer' ? 'Give educational feedback on this answer, identify one correct point and one correction if appropriate. ' : ''}${input.question}` }];
-    const response = await fetch(`${(process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ model, temperature: 0.2, max_tokens: 700, stream: false, messages }) });
-    if (!response.ok) { const status = response.status; return NextResponse.json({ answer: localAnswer(input, sources), mode: 'local', model, error: providerError(status, keySource), status }, { status: status === 429 ? 429 : 200, headers: { 'Cache-Control': 'no-store' } }); }
+    const response = await fetch(`${(process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, Accept: 'application/json', 'Content-Type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ model, temperature: 0.2, max_tokens: 700, stream: false, messages }) });
+    if (!response.ok) { const status = response.status; const detail = extractSafeProviderDetail(await response.text().catch(() => '')); return NextResponse.json({ answer: localAnswer(input, sources), mode: 'local', model, error: providerError(status, keySource, detail), status }, { status: status === 429 ? 429 : 200, headers: { 'Cache-Control': 'no-store' } }); }
     const data = await response.json();
     const answer = data?.choices?.[0]?.message?.content;
     if (typeof answer !== 'string' || !answer.trim()) return NextResponse.json({ answer: localAnswer(input, sources), mode: 'local', model, error: 'NVIDIA returned an empty response. Local tutor response is shown.', sources }, { headers: { 'Cache-Control': 'no-store' } });
     return NextResponse.json({ answer, mode: 'nvidia', model, sources }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     const timedOut = error instanceof Error && error.name === 'AbortError' && !req.signal.aborted;
-    const errorMessage = req.signal.aborted ? 'Tutor request cancelled.' : timedOut ? 'NVIDIA tutor request timed out after 30 seconds. Try again or use the local response.' : 'NVIDIA could not be reached from the server. Check server connectivity; local tutor response is shown.';
+    const errorMessage = req.signal.aborted ? 'Tutor request cancelled.' : timedOut ? `NVIDIA tutor request timed out after ${Math.round(NIM_TIMEOUTS.chatMs / 1000)} seconds. Try again or use the local response.` : 'NVIDIA could not be reached from the server. Check server connectivity; local tutor response is shown.';
     return NextResponse.json({ answer: localAnswer(input, sources), mode: 'local', model, error: errorMessage, sources }, { headers: { 'Cache-Control': 'no-store' } });
   } finally { clearTimeout(timer); req.signal.removeEventListener('abort', onAbort); }
 }

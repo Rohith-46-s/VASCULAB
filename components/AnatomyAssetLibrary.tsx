@@ -118,10 +118,10 @@ export default function AnatomyAssetLibrary({
       <div className="cardhead">
         <div>
           <div className="cardtitle">
-            <FolderOpen size={15} aria-hidden="true" /> Local Anatomy Asset Library
+            <FolderOpen size={15} aria-hidden="true" /> My anatomy models
           </div>
           <div className="sub tiny">
-            AI-generated and imported 3D assets saved locally in this browser&apos;s IndexedDB.
+            Saved generated and imported 3D models stored locally in this browser&apos;s IndexedDB.
           </div>
         </div>
         <span className="tag">{assets.length} saved</span>
