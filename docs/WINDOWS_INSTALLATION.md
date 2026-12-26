@@ -12,12 +12,12 @@ This guide explains how to install, use, update, and troubleshoot the VASCULAB W
 
 ## 2. Where to Download
 
-The Windows installer is built automatically by the repository's GitHub Actions workflow (`Build Windows Desktop Installer`, `.github/workflows/windows-release.yml`):
+* **Direct Download (Latest Release):** [Download VASCULAB-Setup-x64.exe](https://github.com/Rohith-46-s/VASCULAB/releases/latest/download/VASCULAB-Setup-x64.exe)
+* **Checksum File:** [Download SHA256SUMS.txt](https://github.com/Rohith-46-s/VASCULAB/releases/latest/download/SHA256SUMS.txt)
+* **All Releases:** [VASCULAB Releases Page](https://github.com/Rohith-46-s/VASCULAB/releases)
+* **CI Artifacts (Alternative):** [Actions → Build Windows Desktop Installer → Artifacts](https://github.com/Rohith-46-s/VASCULAB/actions/workflows/windows-release.yml)
 
-1. Open the repository's **Releases** page (for tagged builds) or **Actions → Build Windows Desktop Installer → Artifacts**.
-2. Download `VASCULAB-Setup-x64.exe` and `SHA256SUMS.txt`.
 
-> **Build honesty note:** No pre-built `.exe` binary is committed directly inside this source repository. Run the `windows-release.yml` workflow on GitHub Actions (`windows-latest`) or execute `npm run dist:win` on a Windows 64-bit machine to produce `release\VASCULAB-Setup-x64.exe`.
 
 ## 3. Verifying the Download (SHA-256)
 
