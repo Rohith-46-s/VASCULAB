@@ -1,3 +1,9 @@
+# VASCULAB v0.2.0 Release Notes — Windows Desktop Runtime Fix
+
+## Windows Desktop Fix
+- Fixed the installed app failing to start with `Cannot find module 'next'` by including the standalone Next.js runtime dependencies in `resources/app-server/node_modules`.
+- The Windows release workflow verifies the packaged Next.js runtime before uploading the installer.
+
 # VASCULAB Release Notes — BioLab Completion & Windows Desktop Edition
 
 **Release date:** 2026-12-26
