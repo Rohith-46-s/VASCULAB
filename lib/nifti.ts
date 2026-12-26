@@ -65,16 +65,20 @@ export async function readNifti(file: File): Promise<Volume> {
 
 export function validatePair(volume: Volume, mask: Volume): string[] {
   const errors: string[] = [];
+  const affineValid=new Map<Volume,boolean>();
   for (const [label, v] of [['CT', volume], ['mask', mask]] as const) {
-    if (v.affine.length !== 4 || v.affine.some(row => row.length !== 4 || row.some(n => !Number.isFinite(n)))) errors.push(`${label} affine contains invalid values.`);
-    else { const a=v.affine; const det=a[0][0]*(a[1][1]*a[2][2]-a[1][2]*a[2][1])-a[0][1]*(a[1][0]*a[2][2]-a[1][2]*a[2][0])+a[0][2]*(a[1][0]*a[2][1]-a[1][1]*a[2][0]); if(Math.abs(det)<1e-9)errors.push(`${label} affine is singular and cannot map voxel coordinates to physical space.`); }
+    const shape=Array.isArray(v.affine)&&v.affine.length===4&&!v.affine.some(row=>!Array.isArray(row)||row.length!==4||row.some(n=>!Number.isFinite(n)));if(!shape){errors.push(`${label} affine contains invalid values.`);affineValid.set(v,false)}else{const a=v.affine,det=a[0][0]*(a[1][1]*a[2][2]-a[1][2]*a[2][1])-a[0][1]*(a[1][0]*a[2][2]-a[1][2]*a[2][0])+a[0][2]*(a[1][0]*a[2][1]-a[1][1]*a[2][0]),norms=[0,1,2].map(c=>Math.hypot(a[0][c],a[1][c],a[2][c])),relative=Math.abs(det)/(norms[0]*norms[1]*norms[2]);const bottom=a[3].every((n,i)=>Math.abs(n-(i===3?1:0))<=1e-8);const valid=Number.isFinite(relative)&&relative>1e-10&&bottom;if(!valid)errors.push(`${label} affine is singular or malformed and cannot map voxel coordinates to physical space.`);affineValid.set(v,valid)}
+    if(!Array.isArray(v.spacing)||v.spacing.length!==3||v.spacing.some(n=>!Number.isFinite(n)||n<=0))errors.push(`${label} voxel spacing contains invalid values.`);
+    if(v.data.length!==v.dims[0]*v.dims[1]*v.dims[2])errors.push(`${label} voxel data length does not match its dimensions.`);
   }
   if (volume.spatialUnit === 'unknown' || mask.spatialUnit === 'unknown') errors.push('At least one file has unknown spatial units. Physical alignment and mesh scale cannot be verified.');
   if (!volume.dims.every((n, i) => n === mask.dims[i])) errors.push(`Dimensions differ: CT ${volume.dims.join(' × ')} vs mask ${mask.dims.join(' × ')}.`);
   const unitLabel=(v:Volume)=>v.spatialUnit==='unknown'?'unknown native units':'mm';
   if (!volume.spacing.every((n, i) => Math.abs(n - mask.spacing[i]) <= 1e-4)) errors.push(`Voxel spacing differs: CT ${volume.spacing.map(v=>v.toFixed(4)).join(' × ')} ${unitLabel(volume)} vs mask ${mask.spacing.map(v=>v.toFixed(4)).join(' × ')} ${unitLabel(mask)}.`);
+  let foreground=false,invalidLabel=false;for(const value of mask.data){if(!Number.isFinite(value)||!Number.isInteger(value)||value<0)invalidLabel=true;else if(value>0)foreground=true}if(invalidLabel)errors.push('Segmentation contains non-finite, negative, or fractional label values. Integer labels only are supported.');if(!foreground)errors.push('Segmentation mask is empty; no positive label voxels were found.');
   if (volume.affineSource === 'fallback' || mask.affineSource === 'fallback') errors.push('At least one file has no coded qform or sform. Origin and orientation cannot be verified, so the mask is not overlaid.');
-  else {
+  else if(affineValid.get(volume)&&affineValid.get(mask)) {
+    for(const [label,v] of [['CT',volume],['mask',mask]] as const){const lengths=[0,1,2].map(c=>Math.hypot(v.affine[0][c],v.affine[1][c],v.affine[2][c]));if(lengths.some((n,i)=>!Number.isFinite(v.spacing[i])||Math.abs(n-v.spacing[i])>Math.max(1e-4,v.spacing[i]*1e-3)))errors.push(`${label} affine scale does not agree with its declared voxel spacing.`)}
     const mismatches: string[] = [];
     for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
       const tolerance = c === 3 ? 0.1 : 1e-4;

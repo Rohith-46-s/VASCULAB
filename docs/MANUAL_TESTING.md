@@ -17,9 +17,10 @@ Use one paired CT and mask case from [AortaSeg-60 on Zenodo](https://zenodo.org/
 2. Move each axial, coronal, and sagittal slider. Verify the slice index and image update.
 3. Change window width/level; drag to pan; use the wheel to zoom.
 4. Import the matching mask. Confirm the geometry panel reports a verified pair and the overlay follows the selected label and opacity.
-5. Import an intentionally mismatched mask copy. Confirm it is rejected with a specific dimensions, spacing, units, or affine message and is not drawn over the CT.
+5. Import an intentionally mismatched mask copy. Confirm it is rejected with a specific dimensions, spacing, units, label, or affine message and is not drawn over the CT.
 6. Reconstruct one label. Confirm a real surface appears, rotate and zoom it, review the mesh topology and physical area/volume, then export STL and open that file in an independent mesh viewer.
-7. Repeat with smoothing disabled and enabled. Confirm smoothing is disclosed and measurements change only when the computed mesh changes.
+7. Click a voxel in a 2D slice and verify all slice indices and crosshairs identify the same voxel. Click a visible point on the 3D surface and verify the 2D views navigate to the affine-transformed nearest voxel. Repeat with anisotropic spacing and a rotated/reflected affine fixture.
+8. Repeat with smoothing disabled and enabled. Confirm smoothing is disclosed and measurements change only when the computed mesh changes.
 
 ## Experiment and report checks
 
@@ -39,6 +40,10 @@ Use one paired CT and mask case from [AortaSeg-60 on Zenodo](https://zenodo.org/
 4. Review mesh vertex/face counts, connected components, bounds, watertightness, orientation, and whether enclosed volume is withheld for an invalid topology. These checks are mathematical properties, not clinical quality assessments.
 5. Create and export a project JSON, import it, open it from local storage, and confirm measurements/experiment history restore. Confirm CT and mask files are references and must be selected again; no volume data is bundled.
 6. Exercise delete-one and delete-all local project/experiment actions. Confirm only browser-local records are removed.
+
+## Centerline status
+
+VASCULAB does not currently create centerlines. A reliable VMTK-style approach requires a prepared surface and explicit source/target endpoints, then computes paths constrained to a Voronoi diagram; that is materially different from connecting voxel or bounding-box centers. No centerline or radius estimate should be shown until a geometry-based implementation, endpoint workflow, and controlled synthetic validation are available.
 
 ## Record results
 

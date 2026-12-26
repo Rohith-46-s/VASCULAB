@@ -16,6 +16,7 @@ If no NVIDIA key is configured, the research assistant uses a deterministic loca
 
 - Browser-side NIfTI `.nii` and `.nii.gz` parsing, with bounded streaming gzip decompression and a 3D volume memory limit.
 - Axial, coronal, and sagittal slice views with navigation, window/level, pan/zoom, and adjustable segmentation overlay.
+- Click-to-coordinate synchronization: clicking a voxel in a 2D view or a reconstructed surface point maps through the NIfTI affine, updates all three slice indices, and displays crosshairs plus a 3D marker. This follows image voxel coordinates; it is not clinical navigation or patient-direction reorientation.
 - Mask validation for dimensions, spacing, coded qform/sform transforms, physical origin, orientation, and known spatial units. The app rejects overlay when alignment cannot be established.
 - Browser-worker Marching Cubes reconstruction using VTK.js, optional conservative smoothing, interactive rotation/zoom, topology checks, mesh area/volume, and STL export.
 - Anatomy explorer controls for model visibility/opacity, orientation presets, reset, selected-label color, and measured mesh vertices/faces, components, bounds, orientation, and watertight status.
@@ -31,15 +32,21 @@ Projects and experiments are stored locally; CT volumes are not copied into expe
 
 NIfTI masks do not carry a standard expected-label inventory, so VASCULAB reports labels observed in voxel data and cannot declare unobserved label IDs empty without an explicit external mapping.
 
+Current image parsing accepts single 3D scalar volumes with UINT8, INT8, INT16, UINT16, INT32, UINT32, FLOAT32, and FLOAT64 samples. 4D data, unsupported datatypes (including complex/RGB and 64-bit integer samples), unknown physical units for paired overlays, and volumes beyond current browser limits are not supported for the corresponding workflow.
+
 ## Experiment model
 
 The calculator uses `R = 8 μ L / (π r⁴)` and `Q = ΔP / R`. Radius and length are entered in millimeters and converted to SI; viscosity is entered in Pa·s and pressure difference in Pa. The model assumes steady laminar flow in a rigid cylinder. It is not CFD and does not predict patient physiology. Mesh area, closed volume, and bounding spans are geometric descriptors. The user must explicitly select any approximation for experiment length; radius remains user specified.
 
-See [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md) for paired NIfTI, experiment, storage, and report checks. Runtime verification with a real scan has not yet been performed in this environment.
+See [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md) for paired NIfTI, synchronization, experiment, storage, and report checks, and [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for a concise presentation flow. Runtime verification with a real scan has not yet been performed in this environment.
+
+## Validation status
+
+Synthetic software fixtures cover NIfTI parsing, pairing, affine transforms, label statistics, and mesh topology in the test suite. In this checkout, npm installation is blocked by registry DNS and dependencies are absent, so Vitest, lint, TypeScript, the production build, and browser QA have not run. Direct Node syntax checks and small offline geometry fixtures have run; see `PROJECT_PLAN.md` for the current status. No real paired CT and mask has been tested here.
 
 ## Demo data and project files
 
-The manual guide references [AortaSeg-60](https://zenodo.org/records/18147026), whose Zenodo record states CC0 and describes 60 CT/CTA scans with corresponding automated segmentations. The available archives are multi-gigabyte, so VASCULAB does not download or bundle them. Choose a single matching case locally, verify the record/readme and keep the data outside Git. Segmentation IDs remain unnamed unless a supplied mapping supports a label.
+The manual guide references [AortaSeg-60](https://zenodo.org/records/18147026), whose Zenodo record states CC0 and describes 60 CT/CTA scans with corresponding automated segmentations. The available archives are multi-gigabyte, so VASCULAB does not download or bundle them. Choose a single matching case locally, verify the record/readme and keep the data outside Git. This build has no anatomical mapping import; segmentation IDs remain `Label n`.
 
 Use **Projects → Export and save project** to create a versioned JSON snapshot. It includes references and metadata, not CT or mask arrays. On another browser, import the JSON and select its referenced `.nii` files again. Imported experiment history is restored to the browser's local experiment library.
 
