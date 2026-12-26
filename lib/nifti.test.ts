@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readNifti, validatePair, type Volume } from './nifti';
 
-function volume(overrides:Partial<Volume>={}):Volume{const data=new Float32Array(60);data[0]=1;return {name:'fixture.nii',dims:[3,4,5],spacing:[1,1.2,2],spatialUnit:'mm',data,affine:[[1,0,0,10],[0,1.2,0,-4],[0,0,2,7],[0,0,0,1]],affineSource:'sform',header:{},...overrides}}
+function volume(overrides:Partial<Volume>={}):Volume{const data=new Float32Array(60);data[0]=1;return {name:'fixture.nii',dims:[3,4,5],spacing:[1,1.2,2],spatialUnit:'mm',data,affine:[[1,0,0,10],[0,1.2,0,-4],[0,0,2,7],[0,0,0,1]],affineSource:'sform',header:{} as Volume['header'],...overrides}}
 describe('NIfTI mask geometry validation',()=>{
  it('accepts dimensions, spacing and affine that match',()=>expect(validatePair(volume(),volume())).toEqual([]));
  it('rejects dimension mismatches',()=>expect(validatePair(volume(),volume({dims:[3,4,6]})).join(' ')).toContain('Dimensions differ'));

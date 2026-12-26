@@ -2,7 +2,7 @@
 
 ## Before the demo
 
-- Install dependencies and run the app locally.
+- Install dependencies with `npm ci` and run the app locally. The current automated checks pass; browser end-to-end QA remains pending.
 - If using real imaging, obtain one anonymized CT and its matching mask through a permitted local source. Keep both outside the repository. AortaSeg-60 is CC0 on its [Zenodo record](https://zenodo.org/records/18147026), but the posted archives are multi-gigabyte; choose one case only after checking the included README and pairing information.
 - If no real pair is available, say so. Use software fixtures only for code tests; do not describe them as medical scans.
 

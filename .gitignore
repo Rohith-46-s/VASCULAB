@@ -16,3 +16,4 @@ out/
 *.onnx
 *.safetensors
 coverage/
+*.tsbuildinfo

@@ -5,7 +5,7 @@ VASCULAB is an educational and research prototype for exploring biomedical imagi
 ## Local development
 
 1. Install Node.js 20 or later.
-2. Run `npm install`.
+2. Run `npm ci` to install the exact dependency tree recorded in `package-lock.json` (or `npm install` when intentionally changing dependencies).
 3. Keep your local `.env` file in the project root. The server route reads `NVIDIA_API_KEY`; `NVIDIA_BASE_URL` and `NVIDIA_MODEL` have the values specified in `.env.example` as defaults.
 4. Run `npm run dev` and open `http://localhost:3000`.
 5. Run `npm run lint`, `npm run typecheck`, and `npm test` before `npm run build`.
@@ -38,11 +38,13 @@ Current image parsing accepts single 3D scalar volumes with UINT8, INT8, INT16, 
 
 The calculator uses `R = 8 μ L / (π r⁴)` and `Q = ΔP / R`. Radius and length are entered in millimeters and converted to SI; viscosity is entered in Pa·s and pressure difference in Pa. The model assumes steady laminar flow in a rigid cylinder. It is not CFD and does not predict patient physiology. Mesh area, closed volume, and bounding spans are geometric descriptors. The user must explicitly select any approximation for experiment length; radius remains user specified.
 
-See [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md) for paired NIfTI, synchronization, experiment, storage, and report checks, and [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for a concise presentation flow. Runtime verification with a real scan has not yet been performed in this environment.
+See [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md) for paired NIfTI, synchronization, experiment, storage, and report checks, and [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for a concise presentation flow. Automated checks pass locally after a clean lockfile install. End-to-end browser verification and runtime validation with a real paired scan remain unverified.
 
 ## Validation status
 
-Synthetic software fixtures cover NIfTI parsing, pairing, affine transforms, label statistics, and mesh topology in the test suite. In this checkout, npm installation is blocked by registry DNS and dependencies are absent, so Vitest, lint, TypeScript, the production build, and browser QA have not run. Direct Node syntax checks and small offline geometry fixtures have run; see `PROJECT_PLAN.md` for the current status. No real paired CT and mask has been tested here.
+Release verification on Node v24.19.0 and npm v11.17.0: `npm ci`, lint, TypeScript, Vitest (49 tests), and production build completed successfully when npm had registry access. A normal restricted-network install intermittently failed with `ENOTFOUND registry.npmjs.org`; the successful clean install used the same official registry with network access. Browser QA could not reach the local dev server from the available browser session. No real paired CT and mask has been tested here. See `PROJECT_PLAN.md` for exact current status and [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md) for the release checklist.
+
+The current production dependency audit reports 9 advisories (4 moderate, 4 high, 1 critical). npm's proposed fix path requires breaking major dependency upgrades; these were not applied without a dedicated compatibility migration and regression pass.
 
 ## Demo data and project files
 

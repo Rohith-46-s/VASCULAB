@@ -6,7 +6,7 @@ Use one paired CT and mask case from [AortaSeg-60 on Zenodo](https://zenodo.org/
 
 ## Setup
 
-1. Install the project dependencies with `npm install`.
+1. Install the project dependencies with `npm ci` using the committed lockfile.
 2. Start the app with `npm run dev` and open `http://localhost:3000`.
 3. Keep the test files in a private local folder outside the repository. Do not send scan files to the assistant.
 4. Choose the image and matching mask from the same case. Avoid adding patient metadata to prompts.
@@ -48,3 +48,15 @@ VASCULAB does not currently create centerlines. A reliable VMTK-style approach r
 ## Record results
 
 Record browser and OS versions, the dataset record and case label (do not include patient details), dimensions and geometry validation status, mesh triangle/topology status, measured values, export file checks, and any console errors. Runtime verification must be marked incomplete until these steps are actually run with the paired data.
+
+## Release checklist (current)
+
+- [x] Official npm lockfile created; clean `npm ci` completed when registry access was available.
+- [x] ESLint passed with no warnings or errors (the Next.js wrapper reports that `next lint` is deprecated for a future major version).
+- [x] TypeScript check passed.
+- [x] Vitest passed: 9 files, 49 tests.
+- [x] Production build passed.
+- [ ] Production dependency audit: unresolved 9 advisories (4 moderate, 4 high, 1 critical); available npm fix path includes breaking major upgrades and needs a separately tested dependency migration.
+- [ ] Browser end-to-end walkthrough: blocked because the available browser session timed out connecting to the local development server.
+- [ ] Real paired NIfTI volume/mask workflow: not run; no real pair was available in the repository.
+- [ ] WebGL, worker, memory, and export-download runtime checks: not verified in a browser.

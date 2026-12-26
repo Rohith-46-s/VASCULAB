@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Download, FolderOpen, Import, Save, Trash2 } from 'lucide-react';
+import { Download, FolderOpen, Import, Trash2 } from 'lucide-react';
 import { deleteAllLocalData, deleteProject, listExperiments, listProjects, putExperiment, putProject } from '@/lib/experiment-store';
 import { createProject, downloadProject, parseProjectJson, validateProject, type PortableProject } from '@/lib/project';
 import type { Volume } from '@/lib/nifti';

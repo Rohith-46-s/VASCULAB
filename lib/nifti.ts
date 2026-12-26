@@ -8,18 +8,14 @@ export type Volume = {
   data: Float32Array;
   affine: number[][];
   affineSource: 'sform' | 'qform' | 'fallback';
-  header: any;
+  header: nifti.NIFTI1 | nifti.NIFTI2;
 };
 
-function getAffine(h: any): { matrix: number[][]; source: Volume['affineSource'] } {
-  if (h.sform_code > 0 && h.srow_x && h.srow_y && h.srow_z) {
-    return { matrix: [Array.from(h.srow_x), Array.from(h.srow_y), Array.from(h.srow_z), [0, 0, 0, 1]], source: 'sform' };
-  }
-  if (h.qform_code > 0 && typeof h.getQformMat === 'function') {
-    const q = h.getQformMat();
-    if (Array.isArray(q) && q.length === 4 && Array.isArray(q[0])) return { matrix: q.map((r: number[]) => Array.from(r)), source: 'qform' };
-    if ((Array.isArray(q) || ArrayBuffer.isView(q)) && q.length === 16) return { matrix: Array.from({ length: 4 }, (_, r) => Array.from(q).slice(r * 4, r * 4 + 4)), source: 'qform' };
-    if (q && typeof q.getElement === 'function') return { matrix: Array.from({ length: 4 }, (_, r) => Array.from({ length: 4 }, (_, c) => q.getElement(r, c))), source: 'qform' };
+function getAffine(h: nifti.NIFTI1 | nifti.NIFTI2): { matrix: number[][]; source: Volume['affineSource'] } {
+  // nifti-reader-js parses the selected coded sform/qform into `affine`; it does not
+  // expose srow_x/y/z fields on the returned header object.
+  if ((h.sform_code > 0 || h.qform_code > 0) && h.affine.length === 4 && h.affine.every(row => row.length === 4 && row.every(Number.isFinite))) {
+    return { matrix: h.affine.map(row => [...row]), source: h.sform_code > 0 ? 'sform' : 'qform' };
   }
   const [sx, sy, sz] = h.pixDims.slice(1, 4).map((v: number) => Math.abs(v));
   return { matrix: [[sx, 0, 0, 0], [0, sy, 0, 0], [0, 0, sz, 0], [0, 0, 0, 1]], source: 'fallback' };
@@ -36,6 +32,7 @@ export async function readNifti(file: File): Promise<Volume> {
   } else if (buffer.byteLength > 256 * 1024 * 1024) throw new Error('The NIfTI file exceeds the 256 MB browser processing limit.');
   if (!nifti.isNIFTI(buffer)) throw new Error('This is not a valid NIfTI file (.nii or .nii.gz).');
   const header = nifti.readHeader(buffer);
+  if (!header) throw new Error('The NIfTI header could not be read.');
   if (header.dims[4] > 1) throw new Error('4D NIfTI volumes are not supported yet. Export or select a single 3D volume.');
   const raw = nifti.readImage(header, buffer);
   const types: Record<number, { bytes: number; read: (v: DataView, p: number, le: boolean) => number }> = {

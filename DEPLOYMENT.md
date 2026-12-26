@@ -21,3 +21,7 @@ No centerline is generated. Centerline work is deferred until endpoint selection
 ## Manual validation
 
 See [MANUAL_TESTING.md](docs/MANUAL_TESTING.md) for local test data guidance, imaging checks, experiment persistence checks, and report checks. Do not treat a manual verification step as complete until it has actually been performed.
+
+## Release verification status
+
+The lockfile-based install and automated lint, typecheck, tests (49), and production build passed on Node v24.19.0/npm v11.17.0. Browser end-to-end verification remains incomplete because the available browser session could not connect to the local dev server. No real paired CT and mask has been tested. Repeat the manual checklist in an environment with browser access and a legally usable paired scan before calling the imaging workflow runtime-verified.
